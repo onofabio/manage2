@@ -61,6 +61,8 @@ class Reminder(Base):
     last_update_datetime: Mapped[datetime | None] = mapped_column(
         "lastUpdateDateTime", LegacyDateTime
     )
+    # Added by migration 0002: when the notification email was last sent (FR-63).
+    notified_at: Mapped[datetime | None] = mapped_column("notifiedAt", LegacyDateTime)
 
     @property
     def assigned_users(self) -> list[str]:

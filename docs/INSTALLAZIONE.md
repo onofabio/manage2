@@ -18,13 +18,13 @@ I file di configurazione pronti sono in [`deploy/`](../deploy). L'indirizzo usat
 
 ## Prima di iniziare: convivenza con il vecchio CRM
 
-Il nuovo applicativo usa le stesse tabelle del vecchio, quindi i due possono lavorare insieme sullo stesso database. **Per ora è la configurazione consigliata**: alcune funzioni esistono solo nel vecchio (allegati, invio email) e il suo cron è l'unico che spedisce i promemoria (vedi [Operazioni pianificate](#operazioni-pianificate)).
+Il nuovo applicativo usa le stesse tabelle del vecchio, quindi i due possono lavorare insieme sullo stesso database. **Per ora è la configurazione consigliata**: alcune funzioni esistono solo nel vecchio (allegati, invio di preventivi e fatture, report giornaliero). Le email dei promemoria le può spedire uno solo dei due (vedi [Operazioni pianificate](#operazioni-pianificate)).
 
 | Situazione | Cosa fare con il database |
 |---|---|
 | Stesso server del vecchio CRM | usare il database esistente: [passo 2](#2-database), caso A |
 | Server nuovo, vecchio CRM ancora in uso | collegarsi al database esistente via rete privata o VPN: caso B. Non lavorare su una copia, perché i dati dei due CRM si separerebbero |
-| Server nuovo, vecchio CRM spento | importare una copia aggiornata: caso C. In questo caso **nessuno spedisce promemoria e report** finché quei lavori non sono sviluppati |
+| Server nuovo, vecchio CRM spento | importare una copia aggiornata: caso C. In questo caso **nessuno spedisce il report** finché non è sviluppato; per i promemoria va attivato il job di Manage 2.0 |
 
 Prima di toccare il server di produzione fai un backup del database.
 
@@ -34,7 +34,7 @@ Prima di toccare il server di produzione fai un backup del database.
 
 - **Indirizzo:** `manage2.313group.it`, separato da quello del vecchio CRM. Nel DNS di `313group.it` va creato un record `A` verso l'IP di questo server (e `AAAA` solo se il server usa IPv6). Il file del sito attuale non si modifica.
 - **Database:** si usa quello esistente, senza copie. Il nome è nella configurazione del vecchio CRM, oppure si vede con `sudo mariadb -e "SHOW DATABASES"`. Va scritto al posto di `manage2` in tre punti: `GRANT` (passo 2), `DATABASE_URL` (passo 4) e `DB_NAME` del backup. L'utente del database si chiama comunque `manage2`.
-- **Cron del vecchio CRM:** non si tocca, continua a spedire promemoria e report.
+- **Cron del vecchio CRM:** resta attivo per il report. L'invio dei promemoria passa a Manage 2.0 solo quando lo attivi (vedi [Promemoria](#promemoria-con-manage-20)).
 - **Per tornare indietro:** `sudo a2dissite manage2 && sudo systemctl reload apache2` e `sudo systemctl disable --now manage2-backend`. Il vecchio CRM non se ne accorge; i dati inseriti dal nuovo restano nel database.
 
 Controlli prima di iniziare, che non modificano nulla:
@@ -179,7 +179,14 @@ sudo env DATABASE_URL='mysql+pymysql://<utente_admin>:<password>@localhost:3306/
      .venv/bin/alembic stamp 0001
 ```
 
-> Non lanciare `alembic upgrade head` al posto di `stamp` su un database che contiene già dati.
+Poi applica la sola modifica allo schema, che aggiunge la colonna facoltativa `reminders.notifiedAt` (il vecchio CRM la ignora). Va fatto **prima** di avviare il backend, dopo un backup:
+
+```bash
+sudo env DATABASE_URL='mysql+pymysql://<utente_admin>:<password>@localhost:3306/manage2?charset=utf8mb4' \
+     .venv/bin/alembic upgrade head
+```
+
+> Non lanciare `alembic upgrade head` **senza** aver prima eseguito `stamp 0001` su un database che contiene già dati.
 > Solo per un'installazione da zero, su un database **vuoto**, si usa `alembic upgrade head`; poi si crea il primo amministratore con
 > `sudo -u manage2 .venv/bin/python -m app.cli create-admin <username> <email>`.
 > Con il database esistente si entra con gli utenti e le password del vecchio CRM.
@@ -243,7 +250,7 @@ sudo fail2ban-client status manage2-login
 | Operazione | Quando | Stato in Manage 2.0 | Cosa usare oggi |
 |---|---|---|---|
 | Backup di database e file | ogni notte, 02:30 | pronto | timer qui sotto |
-| Email di avviso dei promemoria (FR-63) | ogni minuto | **da sviluppare** | cron del vecchio CRM |
+| Email di avviso dei promemoria (FR-63) | ogni minuto | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
 | Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | **da sviluppare** | cron del vecchio CRM |
 | Rinnovo del certificato HTTPS | automatico | gestito da certbot | niente da fare |
 
@@ -283,7 +290,7 @@ sudo mariadb -e "CREATE DATABASE prova_ripristino"
 sudo sh -c 'zcat /var/backups/manage2/db-<data>.sql.gz | mariadb prova_ripristino'
 ```
 
-### Promemoria e report: oggi, con il cron del vecchio CRM
+### Con il cron del vecchio CRM
 
 Il vecchio CRM legge le stesse tabelle, quindi il suo cron avvisa anche per i promemoria creati nel nuovo. Lascialo attivo e controlla che ci sia:
 
@@ -304,15 +311,57 @@ Usa l'utente con cui gira già oggi. Condizioni e limiti, ricavati dal codice de
 - avvisa anche per i promemoria già chiusi e per quelli impostati su "nessun avviso";
 - nel report le righe sui promemoria possono indicare l'azienda sbagliata.
 
-### Promemoria e report: domani, con Manage 2.0
+### Promemoria con Manage 2.0
 
-> Questi comandi **non esistono ancora**: è lo schema previsto, da attivare quando i lavori saranno sviluppati.
+Ogni minuto un timer systemd lancia `python -m app.jobs.reminders`. Non va messo dentro il servizio web. Invia un'email a ogni assegnato e segna `reminders.notifiedAt`, così non ci sono doppioni; non avvisa per i promemoria chiusi o con "nessun avviso".
 
-- Ogni lavoro sarà un comando del backend, lanciato da un timer systemd con l'utente `manage2`, come il backup. Non va messo dentro il servizio web: con più processi attivi (`--workers 2`) ogni email partirebbe due volte.
-- **Promemoria:** ogni minuto (`OnCalendar=*:*:00`, `AccuracySec=1s`). Il lavoro ricorda l'ultima esecuzione nella tabella `settings` (SPEC sez. 7) e invia solo gli avvisi scaduti da allora: niente doppioni, e dopo un riavvio recupera quelli persi.
-- **Report:** ogni giorno alle 19:00 (`OnCalendar=*-*-* 19:00:00`), con i destinatari presi dalle Impostazioni.
-- Prima vanno sviluppati il servizio di invio email e la configurazione SMTP.
-- **Al momento del passaggio si spegne il cron del vecchio CRM**, commentando la riga: i due non devono mai girare insieme, o le email arrivano doppie.
+1. Verifica di aver eseguito la migrazione ([passo 4](#segnare-la-versione-dello-schema)).
+2. Aggiungi a `/opt/manage2/backend/.env` (la pagina Impostazioni **non** vale per questo invio):
+
+```ini
+REMINDERS_ENABLED=true
+# Data e ora di attivazione: ciò che era dovuto prima non viene spedito
+REMINDERS_START_AT=2027-01-15T09:00:00
+SMTP_HOST=<server di posta>
+SMTP_PORT=587
+SMTP_USERNAME=<utente, se richiesto>
+SMTP_PASSWORD=<password, se richiesta>
+# true per la connessione cifrata diretta (porta 465)
+SMTP_SSL=false
+REMINDER_FROM_EMAIL=<mittente>
+REMINDER_FROM_NAME=Manage 2.0
+```
+
+3. Prova senza inviare e controlla l'elenco:
+
+```bash
+cd /opt/manage2/backend
+sudo -u manage2 .venv/bin/python -m app.jobs.reminders --dry-run
+```
+
+4. Spegni il solo job dei promemoria del vecchio CRM (il report resta attivo):
+
+```bash
+sudo mv /percorso/crm-php/cron/reminder.inc.php /percorso/crm-php/cron/reminder.inc.php.off
+```
+
+5. Attiva il timer:
+
+```bash
+sudo cp ~/manage2-upload/deploy/manage2-reminders.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now manage2-reminders.timer
+```
+
+6. Crea un promemoria assegnato solo a te, a pochi minuti: deve arrivare **una** email entro 2 minuti. Il log è in `journalctl -u manage2-reminders`.
+
+**Per tornare indietro:** `sudo systemctl disable --now manage2-reminders.timer` e rinomina di nuovo il file del vecchio CRM in `reminder.inc.php`.
+
+**Limiti:** se l'email riesce solo ad alcuni assegnati, gli altri non la ricevono; nessuno viene avvisato se il job fallisce, quindi controlla il log o `systemctl --failed`.
+
+### Report giornaliero
+
+Non è ancora sviluppato in Manage 2.0: lo spedisce il cron del vecchio CRM, da lasciare attivo.
 
 ## Aggiornare a una nuova versione
 
