@@ -1,0 +1,54 @@
+<div
+  class="flex flex-wrap items-center gap-2"
+  role="group"
+  [attr.aria-label]="label()"
+  [attr.aria-invalid]="invalid() || null"
+>
+  @for (user of users(); track user) {
+    @let removed = isRemoved(user);
+    <span
+      class="badge badge-lg h-auto min-h-8 gap-1 py-1"
+      [class.badge-primary]="!removed"
+      [class.badge-soft]="removed"
+      [class.badge-warning]="removed"
+      [attr.title]="removed ? ('user_picker.removed_title' | translate) : user"
+      data-testid="assigned-user"
+    >
+      @if (removed) {
+        <app-icon name="warning" [size]="14" />
+      }
+      <span class="max-w-56 truncate">{{ user }}</span>
+      @if (removed) {
+        <span class="text-xs">({{ 'user_picker.removed' | translate }})</span>
+      }
+      @if (!disabled()) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-circle btn-xs -mr-1"
+          [attr.aria-label]="'user_picker.remove' | translate: { user }"
+          (click)="remove(user)"
+        >
+          <app-icon name="remove" [size]="12" />
+        </button>
+      }
+    </span>
+  } @empty {
+    <span class="text-base-content/60 text-sm" [class.text-error]="invalid()">
+      {{ 'user_picker.none' | translate }}
+    </span>
+  }
+  @if (!disabled() && addable().length > 0) {
+    <select
+      #picker
+      class="select select-sm w-auto"
+      [class.select-error]="invalid()"
+      [attr.aria-label]="'user_picker.add' | translate"
+      (change)="add(picker)"
+    >
+      <option value="" selected>+ {{ 'user_picker.add' | translate }}</option>
+      @for (user of addable(); track user) {
+        <option [value]="user">{{ user }}</option>
+      }
+    </select>
+  }
+</div>

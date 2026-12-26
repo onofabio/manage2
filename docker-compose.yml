@@ -1,0 +1,22 @@
+# Optional: a dedicated MariaDB 10.11 (same engine as production) if the shared server on port
+# 3308 is not available. Usage: docker compose up -d   (listens on 3306)
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root-dev-only}
+      MARIADB_DATABASE: manage2
+      MARIADB_USER: manage2
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-manage2}
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  db-data:

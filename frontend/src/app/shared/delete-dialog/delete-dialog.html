@@ -1,0 +1,46 @@
+<div
+  class="modal modal-open"
+  role="alertdialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="titleId + '-content'"
+>
+  <div class="modal-box flex flex-col gap-4">
+    <h2 [id]="titleId" class="text-secondary text-lg font-semibold">{{ heading() }}</h2>
+    <div [id]="titleId + '-content'" class="flex flex-col gap-4">
+      <ng-content />
+    </div>
+    @if (error(); as message) {
+      <div role="alert" class="alert alert-error">{{ message }}</div>
+    }
+    <div class="modal-action">
+      <button
+        #cancelButton
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="busy()"
+        (click)="cancel()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-error"
+        [disabled]="busy() || disabled()"
+        (click)="confirm()"
+      >
+        @if (busy()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ action() }}
+      </button>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="modal-backdrop"
+    tabindex="-1"
+    (click)="cancel()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

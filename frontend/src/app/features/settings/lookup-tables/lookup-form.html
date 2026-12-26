@@ -1,0 +1,54 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="lookup-form-title">
+  <form class="modal-box flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="lookup-form-title" class="text-secondary text-lg font-semibold">
+      {{ 'settings.tables.' + table().key + (item() ? '.edit' : '.new') | translate }}
+    </h2>
+
+    <app-settings-field
+      [control]="form.controls.name"
+      field="name"
+      [label]="'settings.tables.' + table().key + '.name'"
+      [maxlength]="table().max"
+      [hint]="translated() ? 'settings.tables.translated_hint' : null"
+      [error]="errorOf('name')"
+    />
+    @if (table().key === 'products') {
+      <app-settings-field
+        [control]="form.controls.description"
+        field="description"
+        label="settings.tables.description"
+        [maxlength]="250"
+        [error]="errorOf('description')"
+      />
+    }
+    @if (item()?.usage) {
+      <p class="alert alert-info alert-soft">
+        {{ 'settings.tables.' + table().key + '.rename' | translate: { count: item()!.usage } }}
+      </p>
+    }
+    @if (errorOf('')) {
+      <div role="alert" class="alert alert-error">
+        {{ 'settings.errors.' + errorOf('') | translate }}
+      </div>
+    }
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ 'companies.form.save' | translate }}
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    tabindex="-1"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

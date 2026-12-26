@@ -1,0 +1,57 @@
+@if (company(); as selected) {
+  <div class="border-base-300 rounded-field flex min-h-10 items-center gap-2 border px-3 py-1">
+    <app-icon name="company" class="text-primary" />
+    <span class="min-w-0 grow">
+      <span class="text-base-content/70 block text-xs">{{ 'contacts.company' | translate }}</span>
+      <span class="block truncate font-medium" data-testid="contact-company">{{
+        selected.company || '—'
+      }}</span>
+    </span>
+    @if (!disabled()) {
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm btn-square"
+        [attr.aria-label]="'contacts.remove_company' | translate"
+        [attr.title]="'contacts.remove_company' | translate"
+        (click)="company.set(null)"
+      >
+        <app-icon name="remove" />
+      </button>
+    }
+  </div>
+} @else {
+  <label class="floating-label">
+    <span>{{ 'contacts.company' | translate }}</span>
+    <input
+      #box
+      type="search"
+      class="input w-full"
+      [class.input-error]="invalid()"
+      autocomplete="off"
+      maxlength="100"
+      [attr.aria-invalid]="invalid() || null"
+      [placeholder]="'contacts.search_company' | translate"
+      (focus)="open(box.value)"
+      (input)="open(box.value)"
+      (keydown.enter)="onEnter($event)"
+    />
+  </label>
+  @if (search() !== null) {
+    @if (results(); as found) {
+      <ul
+        class="menu border-base-300 rounded-box mt-1 max-h-48 w-full flex-nowrap overflow-y-auto border"
+        [attr.aria-label]="'contacts.company' | translate"
+      >
+        @for (option of found; track option.id) {
+          <li>
+            <button type="button" (click)="choose(option)">{{ option.company }}</button>
+          </li>
+        } @empty {
+          <li class="text-base-content/70 p-2 text-sm" role="status">
+            {{ 'contacts.no_company_found' | translate }}
+          </li>
+        }
+      </ul>
+    }
+  }
+}

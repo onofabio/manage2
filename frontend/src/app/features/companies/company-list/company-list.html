@@ -1,0 +1,434 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-secondary text-2xl font-semibold"><app-menu-label section="companies" /></h1>
+    <div class="flex items-center gap-3">
+      <span class="badge badge-primary badge-soft">
+        {{ 'companies.list.total' | translate: { count: total() } }}
+      </span>
+      <a routerLink="/companies/new" class="btn btn-primary btn-sm">
+        <app-icon name="plus" />
+        {{ 'companies.list.new' | translate }}
+      </a>
+    </div>
+  </header>
+
+  <div role="status">
+    @if (deletedCompany() !== null) {
+      <div class="alert alert-success">
+        <app-icon name="check" />
+        <span class="grow">{{
+          'companies.delete.deleted'
+            | translate: { company: deletedCompany() || ('companies.detail.no_name' | translate) }
+        }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          [attr.aria-label]="'contacts.dismiss' | translate"
+          (click)="deletedCompany.set(null)"
+        >
+          <app-icon name="remove" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="input w-full sm:w-auto sm:grow">
+          <span class="sr-only">{{ 'companies.list.search' | translate }}</span>
+          <input
+            type="search"
+            [formControl]="searchControl"
+            [placeholder]="'companies.list.search_placeholder' | translate"
+          />
+        </label>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [class.btn-outline]="!showFilters()"
+          [attr.aria-expanded]="showFilters()"
+          aria-controls="company-filters"
+          (click)="showFilters.set(!showFilters())"
+        >
+          {{ 'companies.list.filters' | translate }}
+          @if (activeFilterCount() > 0) {
+            <span class="badge badge-accent badge-sm">{{ activeFilterCount() }}</span>
+          }
+        </button>
+        <button type="button" class="btn btn-ghost" (click)="resetFilters()">
+          {{ 'companies.list.reset' | translate }}
+        </button>
+      </div>
+
+      @if (showFilters()) {
+        <form
+          id="company-filters"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          [formGroup]="filtersForm"
+        >
+          <label class="floating-label">
+            <span>{{ 'companies.fields.active' | translate }}</span>
+            <select class="select w-full" formControlName="active">
+              <option value="">{{ 'common.all' | translate }}</option>
+              <option value="true">{{ 'common.yes' | translate }}</option>
+              <option value="false">{{ 'common.no' | translate }}</option>
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.type' | translate }}</span>
+            <select class="select w-full" formControlName="type">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (type of options()?.types ?? []; track type) {
+                <option [value]="type">{{ 'companies.types.' + type | translate }}</option>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.assigned_users' | translate }}</span>
+            <select class="select w-full" formControlName="assigned_user">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (user of options()?.users ?? []; track user) {
+                <option [value]="user">{{ user }}</option>
+              }
+              @if (options()?.former_users?.length) {
+                <optgroup [label]="'user_picker.removed_group' | translate">
+                  @for (user of options()?.former_users ?? []; track user) {
+                    <option [value]="user">{{ user }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.priority' | translate }}</span>
+            <select class="select w-full" formControlName="priority">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (priority of options()?.priorities ?? []; track priority) {
+                <option [value]="priority">
+                  {{ 'companies.priorities.' + priority | translate }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.status' | translate }}</span>
+            <select class="select w-full" formControlName="status">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (status of options()?.statuses ?? []; track status) {
+                <option [value]="status">{{ 'companies.statuses.' + status | translate }}</option>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.referrer' | translate }}</span>
+            <select class="select w-full" formControlName="referrer">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (referrer of options()?.referrers ?? []; track referrer.id) {
+                <option [value]="'' + referrer.id">{{ referrer.value }}</option>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.telephone' | translate }}</span>
+            <input
+              class="input w-full"
+              formControlName="telephone"
+              [placeholder]="'companies.fields.telephone' | translate"
+            />
+          </label>
+          <label class="floating-label">
+            <span>{{ 'companies.fields.vat' | translate }}</span>
+            <input
+              class="input w-full"
+              formControlName="vat"
+              [placeholder]="'companies.fields.vat' | translate"
+            />
+          </label>
+        </form>
+      }
+    </div>
+  </div>
+
+  <div class="card bg-base-100 overflow-hidden shadow-sm">
+    @if (error()) {
+      <div role="alert" class="alert alert-error m-4">{{ 'common.load_error' | translate }}</div>
+    }
+    <div class="cards-box overflow-x-auto">
+      <div class="cards-only border-base-300 flex items-center gap-2 border-b p-3">
+        <label class="select grow">
+          <span class="label max-[23rem]:sr-only">{{ 'companies.list.sort_by' | translate }}</span>
+          <select (change)="setSort($any($event.target).value)">
+            @for (sort of sortFields; track sort.field) {
+              <option [value]="sort.field" [selected]="sort.field === query().sort">
+                {{ sort.label | translate }}
+              </option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-square btn-outline btn-primary"
+          [attr.aria-label]="
+            (query().direction === 'asc' ? 'companies.list.sort_asc' : 'companies.list.sort_desc')
+              | translate
+          "
+          (click)="sortBy(query().sort)"
+        >
+          <span aria-hidden="true">{{ query().direction === 'asc' ? '▲' : '▼' }}</span>
+        </button>
+      </div>
+      <table class="table-cards table-fit table-sm table" [attr.aria-busy]="loading()">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            @for (column of columns; track $index) {
+              <th
+                scope="col"
+                class="align-top"
+                [style.width]="column.width"
+                [attr.aria-sort]="ariaSort(column)"
+              >
+                @for (sort of column.sorts; track sort.field) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs -mx-2 flex font-semibold text-inherit hover:bg-white/10"
+                    (click)="sortBy(sort.field)"
+                  >
+                    {{ sort.label | translate }}
+                    @if (query().sort === sort.field) {
+                      <span aria-hidden="true" class="text-accent">{{
+                        query().direction === 'asc' ? '▲' : '▼'
+                      }}</span>
+                    }
+                  </button>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (company of items(); track company.id) {
+            <tr
+              class="hover:bg-primary/5 border-base-200 cursor-pointer"
+              [class.opacity-60]="!company.active"
+              (click)="open(company.id)"
+            >
+              <td class="cards-title text-primary font-medium">
+                <a
+                  class="link link-hover"
+                  [routerLink]="['/companies', company.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ company.company || '—' }}</a
+                >
+                @if (!company.active) {
+                  <span class="badge badge-ghost badge-sm ml-1">{{
+                    'companies.list.inactive' | translate
+                  }}</span>
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.contact' | translate"
+                [class.cards-skip]="!company.contact"
+              >
+                {{ company.contact }}
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.city' | translate"
+                [class.cards-skip]="!company.city && !company.province && !company.nation"
+              >
+                {{ company.city }}
+                @if (company.province) {
+                  ({{ company.province }})
+                }
+                @if (company.nation) {
+                  <div class="text-base-content/70 text-xs">{{ company.nation }}</div>
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.status' | translate"
+                [class.cards-skip]="!company.status && !company.insert_datetime"
+              >
+                @if (company.status) {
+                  <span class="badge badge-info badge-soft badge-sm h-auto max-w-full">
+                    @if (knownStatuses.has(company.status)) {
+                      {{ 'companies.statuses.' + company.status | translate }}
+                    } @else {
+                      {{ company.status }}
+                    }
+                  </span>
+                }
+                @if (company.insert_datetime) {
+                  <div class="text-base-content/70 text-xs">
+                    <span class="cards-only">{{
+                      'companies.fields.insert_datetime' | translate
+                    }}</span>
+                    {{ company.insert_datetime | date: 'dd/MM/yyyy' }}
+                  </div>
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.assigned_users' | translate"
+                [class.cards-skip]="!company.assigned_users.length"
+              >
+                {{ company.assigned_users.join(', ') }}
+              </td>
+              <td class="cards-actions">
+                <div class="flex flex-wrap items-center gap-1 pointer-coarse:gap-2">
+                  @if (company.can_edit) {
+                    <button
+                      type="button"
+                      class="badge badge-sm badge-touch gap-1 cursor-pointer hover:ring-2 hover:ring-primary/40 focus-visible:outline-2 focus-visible:outline-primary"
+                      [class]="company.proposal_count ? 'badge-primary' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.add_proposal' | translate"
+                      [attr.aria-label]="
+                        'companies.list.add_proposal_to'
+                          | translate: { count: company.proposal_count, company: company.company }
+                      "
+                      (click)="$event.stopPropagation(); newProposal(company)"
+                    >
+                      <app-icon name="proposal" [size]="12" />{{ company.proposal_count }}
+                      <app-icon name="plus" [size]="10" class="opacity-70" />
+                    </button>
+                  } @else {
+                    <span
+                      class="badge badge-sm badge-touch gap-1"
+                      [class]="company.proposal_count ? 'badge-primary' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.proposals' | translate"
+                      ><app-icon name="proposal" [size]="12" />{{ company.proposal_count }}
+                      <span class="sr-only">{{
+                        'companies.list.proposals' | translate
+                      }}</span></span
+                    >
+                  }
+                  @if (company.can_edit) {
+                    <button
+                      type="button"
+                      class="badge badge-sm badge-touch gap-1 cursor-pointer hover:ring-2 hover:ring-accent/40 focus-visible:outline-2 focus-visible:outline-primary"
+                      [class]="company.note_count ? 'badge-accent' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.add_note' | translate"
+                      [attr.aria-label]="
+                        'companies.list.add_note_to'
+                          | translate: { count: company.note_count, company: company.company }
+                      "
+                      (click)="$event.stopPropagation(); newNote(company)"
+                    >
+                      <app-icon name="note" [size]="12" />{{ company.note_count }}
+                      <app-icon name="plus" [size]="10" class="opacity-70" />
+                    </button>
+                  } @else {
+                    <span
+                      class="badge badge-sm badge-touch gap-1"
+                      [class]="company.note_count ? 'badge-accent' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.notes' | translate"
+                      ><app-icon name="note" [size]="12" />{{ company.note_count }}
+                      <span class="sr-only">{{ 'companies.list.notes' | translate }}</span></span
+                    >
+                  }
+                  @if (company.can_edit) {
+                    <button
+                      type="button"
+                      class="badge badge-sm badge-touch gap-1 cursor-pointer hover:ring-2 hover:ring-warning/40 focus-visible:outline-2 focus-visible:outline-primary"
+                      [class]="company.reminder_count ? 'badge-warning' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.add_reminder' | translate"
+                      [attr.aria-label]="
+                        'companies.list.add_reminder_to'
+                          | translate: { count: company.reminder_count, company: company.company }
+                      "
+                      (click)="$event.stopPropagation(); newReminder(company)"
+                    >
+                      <app-icon name="reminder" [size]="12" />{{ company.reminder_count }}
+                      <app-icon name="plus" [size]="10" class="opacity-70" />
+                    </button>
+                  } @else {
+                    <span
+                      class="badge badge-sm badge-touch gap-1"
+                      [class]="company.reminder_count ? 'badge-warning' : 'badge-ghost opacity-60'"
+                      [attr.title]="'companies.list.reminders' | translate"
+                      ><app-icon name="reminder" [size]="12" />{{ company.reminder_count }}
+                      <span class="sr-only">{{
+                        'companies.list.reminders' | translate
+                      }}</span></span
+                    >
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading() && !error()) {
+              <tr>
+                <td [attr.colspan]="columns.length" class="py-8 text-center">
+                  {{ 'companies.list.empty' | translate }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="border-base-300 flex flex-wrap items-center justify-between gap-2 border-t p-4">
+      <label class="flex items-center gap-2 text-sm">
+        {{ 'companies.list.page_size' | translate }}
+        <select
+          class="select select-sm w-24"
+          [value]="'' + query().page_size"
+          (change)="setPageSize($any($event.target).value)"
+        >
+          @for (size of pageSizes; track size) {
+            <option [value]="'' + size" [selected]="size === query().page_size">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <nav class="join" [attr.aria-label]="'companies.list.pagination' | translate">
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page <= 1"
+          (click)="goToPage(query().page - 1)"
+          [attr.aria-label]="'companies.list.previous' | translate"
+        >
+          «
+        </button>
+        <span class="join-item btn btn-sm pointer-events-none">
+          {{ 'companies.list.page_of' | translate: { page: query().page, pages: pageCount() } }}
+        </span>
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page >= pageCount()"
+          (click)="goToPage(query().page + 1)"
+          [attr.aria-label]="'companies.list.next' | translate"
+        >
+          »
+        </button>
+      </nav>
+    </footer>
+  </div>
+</section>
+
+@if (noteFor(); as company) {
+  <app-note-form
+    [companyId]="company.id"
+    [companyName]="company.company"
+    (saved)="onNoteSaved()"
+    (closed)="noteFor.set(null)"
+  />
+}
+
+@if (reminderFor(); as company) {
+  <app-reminder-form
+    [companyId]="company.id"
+    [companyName]="company.company"
+    (saved)="onReminderSaved()"
+    (closed)="reminderFor.set(null)"
+  />
+}
+
+@if (proposalFor(); as company) {
+  <app-proposal-form
+    [companyId]="company.id"
+    [companyName]="company.company"
+    (saved)="onProposalSaved()"
+    (closed)="proposalFor.set(null)"
+  />
+}

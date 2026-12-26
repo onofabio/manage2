@@ -1,0 +1,80 @@
+@if (loadError()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (!loaded()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-lg text-primary"></span>
+  </div>
+} @else {
+  <form
+    class="flex flex-col gap-6"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (input)="saved.set(false)"
+  >
+    <p class="alert alert-info alert-soft">
+      {{ 'settings.message.legacy_' + kind() | translate }}
+    </p>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <app-settings-field
+        [control]="form.controls.from_name"
+        field="from_name"
+        label="settings.from_name"
+        [maxlength]="100"
+        [error]="errorOf('from_name')"
+      />
+      <app-settings-field
+        [control]="form.controls.from_email"
+        field="from_email"
+        type="email"
+        label="settings.from_email"
+        [error]="errorOf('from_email')"
+      />
+      @if (kind() === 'proposals') {
+        <div class="sm:col-span-2">
+          <label class="floating-label">
+            <span>{{ 'settings.message.mode' | translate }}</span>
+            <select class="select w-full" formControlName="mode">
+              <option value="GENERATED">{{ 'settings.message.generated' | translate }}</option>
+              <option value="FROM_FILE">{{ 'settings.message.from_file' | translate }}</option>
+            </select>
+          </label>
+          <p class="text-base-content/70 mt-1 text-xs">
+            {{ 'settings.message.mode_hint' | translate }}
+          </p>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      @for (language of languages; track language) {
+        <fieldset class="border-base-300 rounded-box min-w-0 border p-4">
+          <legend class="px-1 text-sm font-semibold">
+            {{ 'settings.message.' + language | translate }}
+          </legend>
+          <div class="flex flex-col gap-4">
+            <app-settings-field
+              [control]="subject(language)"
+              [field]="'subject_' + language"
+              label="settings.message.subject"
+              [maxlength]="200"
+              [error]="errorOf('subject_' + language)"
+            />
+            <app-html-editor
+              [label]="'settings.message.body' | translate"
+              [value]="body(language).value"
+              (valueChange)="setBody(language, $event)"
+              [error]="
+                errorOf('body_' + language)
+                  ? ('settings.errors.' + errorOf('body_' + language) | translate)
+                  : null
+              "
+            />
+          </div>
+        </fieldset>
+      }
+    </div>
+
+    <app-settings-actions [saving]="saving()" [saved]="saved()" [error]="errorOf('')" />
+  </form>
+}

@@ -1,0 +1,82 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="note-form-title">
+  <form class="modal-box flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="note-form-title" class="text-secondary flex items-center gap-2 text-lg font-semibold">
+      <app-icon name="note" [size]="20" class="text-primary" />
+      {{ (note() ? 'notes.edit' : 'notes.new') | translate }}
+      @if (companyName()) {
+        <span class="text-base-content/70 font-normal">· {{ companyName() }}</span>
+      }
+    </h2>
+
+    @switch (error()) {
+      @case ('invalid') {
+        <div role="alert" class="alert alert-error">{{ 'notes.invalid' | translate }}</div>
+      }
+      @case ('forbidden') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.forbidden' | translate }}
+        </div>
+      }
+      @case ('generic') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.save_error' | translate }}
+        </div>
+      }
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="floating-label">
+        <span>{{ 'notes.datetime' | translate }}</span>
+        <input
+          class="input w-full"
+          type="datetime-local"
+          formControlName="note_datetime"
+          [placeholder]="'notes.datetime' | translate"
+        />
+      </label>
+      <label class="floating-label">
+        <span>{{ 'notes.type' | translate }}</span>
+        <select class="select w-full" formControlName="note_type">
+          @for (type of types(); track type.id) {
+            <option [ngValue]="type.id">{{ type.text | noteTypeLabel | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="floating-label sm:col-span-2">
+        <span>{{ 'notes.text' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="6"
+          formControlName="text"
+          [attr.maxlength]="textMax"
+          [class.textarea-error]="form.controls.text.touched && form.controls.text.invalid"
+          [placeholder]="'notes.text' | translate"
+          required
+        ></textarea>
+      </label>
+      @if (form.controls.text.touched && form.controls.text.invalid) {
+        <p class="text-error -mt-3 text-sm sm:col-span-2">
+          {{ 'notes.text_required' | translate }}
+        </p>
+      }
+    </div>
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ (note() ? 'companies.form.save' : 'notes.create') | translate }}
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

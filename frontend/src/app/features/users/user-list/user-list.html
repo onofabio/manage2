@@ -1,0 +1,297 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-secondary text-2xl font-semibold">{{ 'nav.users' | translate }}</h1>
+    <div class="flex items-center gap-3">
+      <span class="badge badge-primary badge-soft">
+        {{
+          (total() === 1 ? 'users.total_one' : 'users.total_other') | translate: { count: total() }
+        }}
+      </span>
+      <button type="button" class="btn btn-primary btn-sm" (click)="edit(null)">
+        <app-icon name="plus" />
+        {{ 'users.new' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div role="status">
+    @if (notice(); as done) {
+      <div class="alert alert-success">
+        <app-icon name="check" />
+        <span class="grow">{{ done.key | translate: { name: done.name } }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          [attr.aria-label]="'contacts.dismiss' | translate"
+          (click)="notice.set(null)"
+        >
+          <app-icon name="remove" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <form class="card-body flex-row flex-wrap items-center gap-2 p-4" [formGroup]="filtersForm">
+      <label class="input w-full sm:w-auto sm:grow">
+        <span class="sr-only">{{ 'companies.list.search' | translate }}</span>
+        <input
+          type="search"
+          maxlength="100"
+          formControlName="search"
+          [placeholder]="'users.search_placeholder' | translate"
+        />
+      </label>
+      <label class="select min-w-0 flex-1 sm:max-w-64">
+        <span class="label">{{ 'users.role' | translate }}</span>
+        <select formControlName="administrator">
+          <option value="">{{ 'common.all' | translate }}</option>
+          <option value="false">{{ 'users.roles.user' | translate }}</option>
+          <option value="true">{{ 'users.roles.administrator' | translate }}</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-ghost" (click)="resetFilters()">
+        {{ 'companies.list.reset' | translate }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card bg-base-100 overflow-hidden shadow-sm">
+    @if (error()) {
+      <div role="alert" class="alert alert-error m-4">{{ 'common.load_error' | translate }}</div>
+    }
+    <div class="cards-box overflow-x-auto">
+      <div class="cards-only border-base-300 flex items-center gap-2 border-b p-3">
+        <label class="select grow">
+          <span class="label max-[23rem]:sr-only">{{ 'companies.list.sort_by' | translate }}</span>
+          <select (change)="setSort($any($event.target).value)">
+            @for (column of columns; track column.field) {
+              <option [value]="column.field" [selected]="column.field === query().sort">
+                {{ column.label | translate }}
+              </option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-square btn-outline btn-primary"
+          [attr.aria-label]="
+            (query().direction === 'asc' ? 'companies.list.sort_asc' : 'companies.list.sort_desc')
+              | translate
+          "
+          (click)="sortBy(query().sort)"
+        >
+          <span aria-hidden="true">{{ query().direction === 'asc' ? '▲' : '▼' }}</span>
+        </button>
+      </div>
+      <table class="table-cards table-fit table-sm table" [attr.aria-busy]="loading()">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            @for (column of columns; track column.field) {
+              <th
+                scope="col"
+                [style.width]="column.width"
+                [attr.aria-sort]="ariaSort(column.field)"
+              >
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs -mx-2 font-semibold text-inherit hover:bg-white/10"
+                  (click)="sortBy(column.field)"
+                >
+                  {{ column.label | translate }}
+                  @if (query().sort === column.field) {
+                    <span aria-hidden="true" class="text-accent">{{
+                      query().direction === 'asc' ? '▲' : '▼'
+                    }}</span>
+                  }
+                </button>
+              </th>
+            }
+            <th scope="col" class="text-xs">{{ 'users.permissions' | translate }}</th>
+            <th scope="col" class="w-20">
+              <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of items(); track user.id) {
+            <tr class="hover:bg-primary/5 border-base-200 cursor-pointer" (click)="edit(user)">
+              <td class="cards-title">
+                <button
+                  type="button"
+                  class="link link-hover text-primary text-start font-medium"
+                  (click)="$event.stopPropagation(); edit(user)"
+                >
+                  {{ user.username }}
+                </button>
+                @if (!user.can_delete) {
+                  <span class="badge badge-accent badge-sm ml-1 whitespace-nowrap">
+                    {{ 'users.you' | translate }}
+                  </span>
+                }
+              </td>
+              <td [attr.data-label]="'users.email' | translate" [class.cards-skip]="!user.email">
+                @if (user.email) {
+                  <a
+                    class="link link-hover link-primary link-touch"
+                    [href]="'mailto:' + user.email"
+                    (click)="$event.stopPropagation()"
+                    >{{ user.email }}</a
+                  >
+                }
+              </td>
+              <td [attr.data-label]="'users.role' | translate">
+                <span
+                  class="badge badge-sm h-auto"
+                  [class]="user.is_administrator ? 'badge-primary' : 'badge-ghost'"
+                >
+                  {{
+                    (user.is_administrator ? 'users.roles.administrator' : 'users.roles.user')
+                      | translate
+                  }}
+                </span>
+                @if (user.is_superadmin) {
+                  <span class="badge badge-secondary badge-soft badge-sm h-auto">
+                    {{ 'users.roles.superadmin' | translate }}
+                  </span>
+                }
+              </td>
+              <td [attr.data-label]="'users.permissions' | translate">
+                @if (user.is_administrator) {
+                  {{ 'users.perms.all' | translate }}
+                } @else {
+                  <div class="flex flex-wrap gap-1">
+                    @for (permission of permissionsOf(user); track permission.value) {
+                      <span class="badge badge-info badge-soft badge-sm h-auto">
+                        {{ permission.short | translate }}
+                      </span>
+                    } @empty {
+                      <span class="text-base-content/70">{{ 'users.perms.none' | translate }}</span>
+                    }
+                  </div>
+                }
+              </td>
+              <td class="cards-actions whitespace-nowrap text-right">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  [attr.aria-label]="'users.edit_of' | translate: { name: user.username }"
+                  [attr.title]="'users.edit' | translate"
+                  (click)="$event.stopPropagation(); edit(user)"
+                >
+                  <app-icon name="edit" />
+                </button>
+                @if (user.can_delete) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'users.delete_of' | translate: { name: user.username }"
+                    [attr.title]="'users.delete' | translate"
+                    (click)="$event.stopPropagation(); askDelete(user)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading() && !error()) {
+              <tr>
+                <td [attr.colspan]="columns.length + 2" class="py-8 text-center">
+                  {{ 'users.empty' | translate }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="border-base-300 flex flex-wrap items-center justify-between gap-2 border-t p-4">
+      <label class="flex items-center gap-2 text-sm">
+        {{ 'companies.list.page_size' | translate }}
+        <select
+          class="select select-sm w-24"
+          [value]="'' + query().page_size"
+          (change)="setPageSize($any($event.target).value)"
+        >
+          @for (size of pageSizes; track size) {
+            <option [value]="'' + size" [selected]="size === query().page_size">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <nav class="join" [attr.aria-label]="'companies.list.pagination' | translate">
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page <= 1"
+          (click)="goToPage(query().page - 1)"
+          [attr.aria-label]="'companies.list.previous' | translate"
+        >
+          «
+        </button>
+        <span class="join-item btn btn-sm pointer-events-none">
+          {{ 'companies.list.page_of' | translate: { page: query().page, pages: pageCount() } }}
+        </span>
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page >= pageCount()"
+          (click)="goToPage(query().page + 1)"
+          [attr.aria-label]="'companies.list.next' | translate"
+        >
+          »
+        </button>
+      </nav>
+    </footer>
+  </div>
+</section>
+
+@if (editing() !== undefined) {
+  <app-user-form
+    [user]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as user) {
+  <app-delete-dialog
+    [heading]="'users.delete_title' | translate"
+    [action]="'users.delete' | translate"
+    [busy]="deleteBusy()"
+    [disabled]="!summary()"
+    [error]="deleteError() ? (deleteError()! | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  >
+    <p>{{ 'users.delete_confirm' | translate: { name: user.username } }}</p>
+    @if (summary(); as assigned) {
+      @if (assigned.companies || assigned.open_reminders) {
+        <div>
+          <p>{{ 'users.delete_assigned' | translate }}</p>
+          <ul class="bg-base-200 rounded-field mt-1 flex flex-col gap-1 p-3 text-sm">
+            @if (assigned.companies) {
+              <li>{{ 'users.delete_companies' | translate: { count: assigned.companies } }}</li>
+            }
+            @if (assigned.open_reminders) {
+              <li>
+                {{ 'users.delete_reminders' | translate: { count: assigned.open_reminders } }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (assigned.unattended_reminders) {
+        <div class="alert alert-warning">
+          <app-icon name="warning" />
+          <span>{{
+            'users.delete_unattended' | translate: { count: assigned.unattended_reminders }
+          }}</span>
+        </div>
+      }
+    } @else if (!deleteError()) {
+      <span class="loading loading-spinner loading-sm"></span>
+    }
+  </app-delete-dialog>
+}

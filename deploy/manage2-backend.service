@@ -1,0 +1,24 @@
+# /etc/systemd/system/manage2-backend.service
+[Unit]
+Description=Manage 2.0 - backend API
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+User=manage2
+Group=manage2
+WorkingDirectory=/opt/manage2/backend
+# La configurazione è in /opt/manage2/backend/.env, letta dall'applicativo
+ExecStart=/opt/manage2/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/manage2
+
+[Install]
+WantedBy=multi-user.target

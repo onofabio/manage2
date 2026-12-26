@@ -1,0 +1,180 @@
+<div class="flex flex-col gap-4">
+  <div
+    class="flex flex-wrap gap-2"
+    role="group"
+    [attr.aria-label]="'settings.tabs.tables' | translate"
+  >
+    @for (choice of tables; track choice.id) {
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class]="choice === table() ? 'btn-primary' : 'btn-outline btn-primary'"
+        [attr.aria-pressed]="choice === table()"
+        (click)="choose(choice)"
+      >
+        {{ 'settings.tables.' + choice.key + '.title' | translate }}
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-base-content/70 min-w-0 flex-1 basis-64 text-sm">
+      {{ 'settings.tables.' + table().key + '.hint' | translate }}
+    </p>
+    <button type="button" class="btn btn-primary btn-sm" (click)="edit(null)">
+      <app-icon name="plus" />
+      {{ 'settings.tables.new' | translate }}
+    </button>
+  </div>
+
+  <div role="status">
+    @if (notice(); as done) {
+      <div class="alert alert-success">
+        <app-icon name="check" />
+        <span class="min-w-0 grow break-words">{{
+          done.key | translate: { name: done.name }
+        }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          [attr.aria-label]="'contacts.dismiss' | translate"
+          (click)="notice.set(null)"
+        >
+          <app-icon name="remove" />
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loadError()) {
+    <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+  }
+
+  <div class="cards-box">
+    <div class="cards-frame border-base-300 rounded-box overflow-hidden border">
+      <table class="table-cards table-fit table-sm table" [attr.aria-busy]="loading()">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col" [style.width]="table().key === 'products' ? '26%' : '55%'">
+              {{ 'settings.tables.' + table().key + '.name' | translate }}
+            </th>
+            @if (table().key === 'products') {
+              <th scope="col">{{ 'settings.tables.description' | translate }}</th>
+            }
+            <th scope="col" [style.width]="table().key === 'products' ? '20%' : null">
+              {{ 'settings.tables.usage' | translate }}
+            </th>
+            <th scope="col" class="w-20">
+              <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr class="hover:bg-primary/5 border-base-200 cursor-pointer" (click)="edit(item)">
+              <td class="cards-title">
+                <button
+                  type="button"
+                  class="link link-hover text-primary text-start font-medium"
+                  (click)="$event.stopPropagation(); edit(item)"
+                >
+                  @if (translationOf(item); as key) {
+                    {{ key | translate }}
+                  } @else {
+                    {{ item.name }}
+                  }
+                </button>
+                @if (translationOf(item)) {
+                  <span class="text-base-content/70 ml-1 text-xs">({{ item.name }})</span>
+                }
+              </td>
+              @if (table().key === 'products') {
+                <td
+                  [attr.data-label]="'settings.tables.description' | translate"
+                  [class.cards-skip]="!item.description"
+                >
+                  {{ item.description }}
+                </td>
+              }
+              <td [attr.data-label]="'settings.tables.usage' | translate">
+                @if (item.usage) {
+                  {{
+                    'settings.tables.' + table().key + '.usage' | translate: { count: item.usage }
+                  }}
+                } @else {
+                  <span class="text-base-content/70">{{
+                    'settings.tables.unused' | translate
+                  }}</span>
+                }
+              </td>
+              <td class="cards-actions text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  [attr.aria-label]="'settings.tables.edit_of' | translate: { name: item.name }"
+                  [attr.title]="'settings.tables.edit' | translate"
+                  (click)="$event.stopPropagation(); edit(item)"
+                >
+                  <app-icon name="edit" />
+                </button>
+                @if (item.can_delete) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'settings.tables.delete_of' | translate: { name: item.name }"
+                    [attr.title]="'settings.tables.delete' | translate"
+                    (click)="$event.stopPropagation(); askDelete(item)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (loading()) {
+              <tr>
+                <td [attr.colspan]="table().key === 'products' ? 4 : 3" class="py-8 text-center">
+                  <span class="loading loading-spinner text-primary"></span>
+                </td>
+              </tr>
+            } @else if (!loadError()) {
+              <tr>
+                <td [attr.colspan]="table().key === 'products' ? 4 : 3" class="py-8 text-center">
+                  {{ 'settings.tables.empty' | translate }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editing() !== undefined) {
+  <app-lookup-form
+    [table]="table()"
+    [item]="editing() ?? null"
+    [translated]="!!editing() && !!translationOf(editing()!)"
+    (stored)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as item) {
+  <app-delete-dialog
+    [heading]="'settings.tables.delete_title' | translate"
+    [action]="'settings.tables.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('settings.errors.' + deleteError() | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  >
+    <p class="break-words">
+      {{ 'settings.tables.delete_confirm' | translate: { name: item.name } }}
+    </p>
+    @if (item.usage) {
+      <p>{{ 'settings.tables.products.delete_used' | translate: { count: item.usage } }}</p>
+    }
+  </app-delete-dialog>
+}

@@ -1,0 +1,75 @@
+@if (loadError()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (!loaded()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-lg text-primary"></span>
+  </div>
+} @else {
+  <form
+    class="flex max-w-3xl flex-col gap-6"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (input)="saved.set(false)"
+  >
+    <fieldset class="border-base-300 rounded-box border p-4">
+      <legend class="px-1 text-sm font-semibold">{{ 'settings.deletions' | translate }}</legend>
+      <label class="label cursor-pointer items-start gap-3 whitespace-normal">
+        <input
+          type="checkbox"
+          class="toggle toggle-primary shrink-0"
+          formControlName="only_admin_can_delete"
+        />
+        <span class="text-base-content">{{ 'settings.only_admin_can_delete' | translate }}</span>
+      </label>
+      <p class="text-base-content/70 mt-2 text-xs">
+        {{ 'settings.only_admin_hint' | translate }}
+      </p>
+    </fieldset>
+
+    <fieldset class="border-base-300 rounded-box border p-4">
+      <legend class="px-1 text-sm font-semibold">{{ 'settings.menu' | translate }}</legend>
+      <p class="text-base-content/70 mb-4 text-xs">{{ 'settings.menu_hint' | translate }}</p>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        @for (section of sections; track section) {
+          <app-settings-field
+            [control]="form.controls.menu_labels.controls[section]"
+            [field]="section"
+            [label]="'nav.' + section"
+            [maxlength]="30"
+            [error]="errorOf(section)"
+          />
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="border-base-300 rounded-box border p-4">
+      <legend class="px-1 text-sm font-semibold">{{ 'settings.report' | translate }}</legend>
+      <label class="floating-label">
+        <span>{{ 'settings.report_recipients' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="3"
+          name="report_recipients"
+          formControlName="report_recipients"
+          autocapitalize="none"
+          spellcheck="false"
+          [class.textarea-error]="errorOf('report_recipients')"
+          [attr.aria-invalid]="!!errorOf('report_recipients')"
+          aria-describedby="report-hint"
+          [placeholder]="'settings.report_recipients' | translate"
+        ></textarea>
+      </label>
+      @if (errorOf('report_recipients'); as code) {
+        <p id="report-hint" role="alert" class="text-error mt-1 text-sm">
+          {{ 'settings.errors.' + code | translate }}
+        </p>
+      } @else {
+        <p id="report-hint" class="text-base-content/70 mt-1 text-xs">
+          {{ 'settings.report_hint' | translate }}
+        </p>
+      }
+    </fieldset>
+
+    <app-settings-actions [saving]="saving()" [saved]="saved()" [error]="errorOf('')" />
+  </form>
+}

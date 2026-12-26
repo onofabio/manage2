@@ -1,0 +1,45 @@
+[project]
+name = "manage2-backend"
+version = "0.1.0"
+description = "Manage 2.0 - backend API (313 Group CRM)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.168",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "alembic>=1.14",
+    "pymysql>=1.1",
+    "cryptography>=43",
+    "pyjwt>=2.10",
+    "xhtml2pdf>=0.2.16",
+    "jinja2>=3.1",
+    "pillow>=11",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

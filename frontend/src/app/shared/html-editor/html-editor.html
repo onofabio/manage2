@@ -1,0 +1,76 @@
+<div class="rounded-field border-base-content/20 border" [class.border-error]="error()">
+  <div
+    class="border-base-300 flex flex-wrap items-center gap-1 border-b p-1"
+    role="group"
+    [attr.aria-label]="'editor.tools' | translate"
+  >
+    <span class="text-base-content/70 px-2 text-xs">{{ label() }}</span>
+    <div class="ml-auto flex gap-1">
+      @for (tool of tools; track tool.command) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          [class]="tool.style"
+          [attr.aria-label]="tool.label | translate"
+          [attr.title]="tool.label | translate"
+          (mousedown)="$event.preventDefault()"
+          (click)="apply(tool.command)"
+        >
+          <span aria-hidden="true">{{ tool.text }}</span>
+        </button>
+      }
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs btn-square"
+        [attr.aria-label]="'editor.link' | translate"
+        [attr.title]="'editor.link' | translate"
+        (mousedown)="$event.preventDefault()"
+        (click)="openLink()"
+      >
+        <app-icon name="link" />
+      </button>
+    </div>
+  </div>
+  @if (link() !== null) {
+    <div class="border-base-300 bg-base-200 flex flex-wrap items-center gap-2 border-b p-2">
+      <input
+        type="text"
+        inputmode="url"
+        class="input input-sm min-w-0 flex-1 basis-48"
+        [class.input-error]="linkInvalid()"
+        [attr.aria-invalid]="linkInvalid()"
+        [attr.aria-label]="'editor.link_address' | translate"
+        [value]="link()"
+        (input)="$event.stopPropagation(); link.set($any($event.target).value)"
+        (keydown.enter)="addLink($event)"
+      />
+      <button type="button" class="btn btn-primary btn-sm" (click)="addLink($event)">
+        {{ 'editor.add_link' | translate }}
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="link.set(null)">
+        {{ 'common.cancel' | translate }}
+      </button>
+      @if (linkInvalid()) {
+        <p role="alert" class="text-error w-full text-sm">
+          {{ 'editor.link_invalid' | translate }}
+        </p>
+      }
+    </div>
+  }
+  <div
+    #area
+    contenteditable="true"
+    role="textbox"
+    aria-multiline="true"
+    class="[&_a]:text-primary max-h-96 min-h-40 overflow-y-auto p-3 text-sm break-words pointer-coarse:text-base [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6"
+    [attr.aria-label]="label()"
+    [attr.aria-invalid]="!!error()"
+    (focus)="onFocus()"
+    (input)="onInput()"
+    (paste)="onPaste($event)"
+    (drop)="$event.preventDefault()"
+  ></div>
+</div>
+@if (error(); as message) {
+  <p role="alert" class="text-error mt-1 text-sm">{{ message }}</p>
+}

@@ -1,0 +1,121 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="reminder-form-title">
+  <form class="modal-box flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <h2
+      id="reminder-form-title"
+      class="text-secondary flex items-center gap-2 text-lg font-semibold"
+    >
+      <app-icon name="reminder" [size]="20" class="text-primary" />
+      {{ (reminder() ? 'reminders.edit' : 'reminders.new') | translate }}
+      @if (companyName()) {
+        <span class="text-base-content/70 font-normal">· {{ companyName() }}</span>
+      }
+    </h2>
+
+    @switch (error()) {
+      @case ('forbidden') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.forbidden' | translate }}
+        </div>
+      }
+      @case ('generic') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.save_error' | translate }}
+        </div>
+      }
+      @case (null) {}
+      @default {
+        <div role="alert" class="alert alert-error">
+          {{ 'reminders.errors.' + error() | translate }}
+        </div>
+      }
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="floating-label">
+        <span>{{ 'reminders.due' | translate }}</span>
+        <input
+          class="input w-full"
+          type="datetime-local"
+          step="900"
+          formControlName="due_datetime"
+          [class.input-error]="
+            form.controls.due_datetime.touched && form.controls.due_datetime.invalid
+          "
+          [placeholder]="'reminders.due' | translate"
+          required
+        />
+      </label>
+      <label class="floating-label">
+        <span>{{ 'reminders.alert' | translate }}</span>
+        <select class="select w-full" formControlName="alert">
+          @for (minutes of alertChoices(); track minutes) {
+            <option [ngValue]="minutes">
+              {{ alertLabel(minutes).key | translate: alertLabel(minutes).params }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (form.controls.due_datetime.touched && form.controls.due_datetime.invalid) {
+        <p class="text-error -mt-3 text-sm sm:col-span-2">
+          {{ 'reminders.due_required' | translate }}
+        </p>
+      }
+      <label class="floating-label sm:col-span-2">
+        <span>{{ 'reminders.type' | translate }}</span>
+        <select class="select w-full" formControlName="reminder_type">
+          @for (type of options().types; track type.id) {
+            <option [ngValue]="type.id">{{ type.text | reminderTypeLabel | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="floating-label sm:col-span-2">
+        <span>{{ 'reminders.text' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="4"
+          formControlName="text"
+          [attr.maxlength]="textMax"
+          [class.textarea-error]="form.controls.text.touched && form.controls.text.invalid"
+          [placeholder]="'reminders.text' | translate"
+          required
+        ></textarea>
+      </label>
+      @if (form.controls.text.touched && form.controls.text.invalid) {
+        <p class="text-error -mt-3 text-sm sm:col-span-2">
+          {{ 'reminders.text_required' | translate }}
+        </p>
+      }
+      <fieldset class="fieldset sm:col-span-2">
+        <legend class="fieldset-legend">{{ 'reminders.users' | translate }}</legend>
+        <app-user-picker
+          [label]="'reminders.users' | translate"
+          [available]="options().users"
+          [users]="users()"
+          (usersChange)="setUsers($event)"
+          [invalid]="usersTouched() && !hasActiveUser()"
+        />
+        @if (usersTouched() && !hasActiveUser()) {
+          <p class="text-error text-sm">{{ 'reminders.users_required' | translate }}</p>
+        }
+      </fieldset>
+    </div>
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ (reminder() ? 'companies.form.save' : 'reminders.create') | translate }}
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

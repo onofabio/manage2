@@ -1,0 +1,28 @@
+<section class="flex flex-col gap-4">
+  <h1 class="text-secondary text-2xl font-semibold">{{ 'nav.settings' | translate }}</h1>
+
+  <div class="card bg-base-100 section-tabs-box overflow-hidden shadow-sm">
+    <nav
+      role="tablist"
+      class="section-tabs tabs tabs-border bg-base-100 border-base-300 border-b px-2"
+      [attr.aria-label]="'settings.sections' | translate"
+    >
+      @for (tab of tabs; track tab.path) {
+        <a
+          role="tab"
+          class="tab gap-2 whitespace-nowrap"
+          [routerLink]="['/settings', tab.path]"
+          routerLinkActive="tab-active text-primary font-semibold"
+          #rla="routerLinkActive"
+          [attr.aria-selected]="rla.isActive"
+        >
+          <app-icon [name]="tab.icon" />
+          {{ 'settings.tabs.' + tab.path | translate }}
+        </a>
+      }
+    </nav>
+    <div class="p-4 sm:p-6">
+      <router-outlet />
+    </div>
+  </div>
+</section>

@@ -1,0 +1,179 @@
+<div class="mb-4 flex items-center justify-between gap-3">
+  <h2 class="text-secondary flex items-center gap-2 text-base font-semibold">
+    <app-icon name="reminder" class="text-primary" />
+    {{ 'companies.tabs.reminders' | translate }}
+  </h2>
+  @if (context.canEdit()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="editing.set(null)">
+      <app-icon name="plus" />
+      {{ 'reminders.new' | translate }}
+    </button>
+  }
+</div>
+
+@if (stateError()) {
+  <div role="alert" class="alert alert-error mb-4">{{ 'reminders.state_error' | translate }}</div>
+}
+
+@if (error()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+} @else if (reminders().length === 0) {
+  <p class="text-base-content/70 py-8 text-center">{{ 'reminders.empty' | translate }}</p>
+} @else {
+  <div class="cards-box">
+    <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+      <table class="table-cards table-fit table-sm table">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col" class="w-36">{{ 'reminders.due' | translate }}</th>
+            <th scope="col" class="w-28">{{ 'reminders.type' | translate }}</th>
+            <th scope="col">{{ 'reminders.text' | translate }}</th>
+            <th scope="col" class="w-[20%]">{{ 'reminders.users' | translate }}</th>
+            <th scope="col" class="w-24">{{ 'reminders.state' | translate }}</th>
+            @if (context.canEdit()) {
+              <th scope="col" class="w-28 pointer-coarse:w-36">
+                <span class="sr-only">{{ 'reminders.actions' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (reminder of reminders(); track reminder.id) {
+            @let due = status(reminder);
+            <tr
+              class="hover:bg-primary/5 border-base-200 [&>td]:align-top"
+              [class.opacity-60]="reminder.closed"
+            >
+              <td class="cards-title whitespace-nowrap">
+                <div
+                  class="font-medium"
+                  [class.text-error]="due === 'overdue'"
+                  [class.text-primary]="due === 'future' || due === 'closed'"
+                >
+                  @if (due === 'today') {
+                    <span class="badge badge-warning badge-sm">
+                      {{ reminder.due_datetime | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  } @else {
+                    {{ reminder.due_datetime | date: 'dd/MM/yyyy HH:mm' }}
+                  }
+                </div>
+                <div class="text-base-content/70 text-xs">
+                  {{
+                    alertLabel(reminder.alert).key | translate: alertLabel(reminder.alert).params
+                  }}
+                </div>
+                @if (due === 'overdue') {
+                  <div class="text-error text-xs">{{ 'reminders.overdue' | translate }}</div>
+                } @else if (due === 'today') {
+                  <div class="text-xs">{{ 'reminders.today' | translate }}</div>
+                }
+              </td>
+              <td class="whitespace-nowrap">
+                <span class="badge badge-warning badge-soft badge-sm">
+                  {{ reminder.reminder_type_text | reminderTypeLabel | translate }}
+                </span>
+              </td>
+              <td>
+                <p class="line-clamp-4 whitespace-pre-line" [class.line-through]="reminder.closed">
+                  {{ reminder.text }}
+                </p>
+              </td>
+              <td [attr.data-label]="'reminders.users' | translate">
+                <div class="truncate" [attr.title]="reminder.users.join(', ')">
+                  {{ reminder.users.join(', ') }}
+                </div>
+                <div
+                  class="text-base-content/70 truncate text-xs"
+                  [attr.title]="reminder.creator_user"
+                >
+                  {{ 'reminders.created_by' | translate: { user: reminder.creator_user } }}
+                </div>
+              </td>
+              <td class="whitespace-nowrap" [attr.data-label]="'reminders.state' | translate">
+                <span
+                  class="badge badge-sm"
+                  [class]="reminder.closed ? 'badge-ghost' : 'badge-success badge-soft'"
+                >
+                  {{ (reminder.closed ? 'reminders.closed' : 'reminders.open') | translate }}
+                </span>
+              </td>
+              @if (context.canEdit()) {
+                <td class="cards-actions whitespace-nowrap text-right">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-success"
+                    [disabled]="stateBusy().has(reminder.id)"
+                    [attr.aria-label]="
+                      (reminder.closed ? 'reminders.reopen' : 'reminders.close') | translate
+                    "
+                    [attr.title]="
+                      (reminder.closed ? 'reminders.reopen' : 'reminders.close') | translate
+                    "
+                    (click)="toggleState(reminder)"
+                  >
+                    <app-icon [name]="reminder.closed ? 'reopen' : 'check'" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-primary"
+                    [attr.aria-label]="'reminders.edit' | translate"
+                    [attr.title]="'reminders.edit' | translate"
+                    (click)="editing.set(reminder)"
+                  >
+                    <app-icon name="edit" />
+                  </button>
+                  @if (context.company()?.can_delete) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square text-error"
+                      [attr.aria-label]="'reminders.delete' | translate"
+                      [attr.title]="'reminders.delete' | translate"
+                      (click)="deleting.set(reminder)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-reminder-form
+    [companyId]="context.company()!.id"
+    [reminder]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as reminder) {
+  <app-delete-dialog
+    [heading]="'reminders.delete_title' | translate"
+    [action]="'reminders.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('reminders.delete_error' | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  >
+    <p>
+      {{
+        'reminders.delete_confirm'
+          | translate: { date: (reminder.due_datetime | date: 'dd/MM/yyyy HH:mm') }
+      }}
+    </p>
+    <p class="bg-base-200 rounded-field line-clamp-3 p-3 text-sm whitespace-pre-line">
+      {{ reminder.text }}
+    </p>
+  </app-delete-dialog>
+}

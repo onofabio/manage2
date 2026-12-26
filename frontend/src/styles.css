@@ -1,0 +1,314 @@
+@import 'tailwindcss';
+
+@plugin "daisyui" {
+  themes: manage --default;
+}
+
+/* 313 Group theme: the only place where colours are defined (palette: SPEC §10.1). */
+@plugin "daisyui/theme" {
+  name: 'manage';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #edf2fa;
+  --color-base-300: #d5e0f0;
+  --color-base-content: #1a2b4a;
+  --color-primary: #1f52a0;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1a3167;
+  --color-secondary-content: #ffffff;
+  --color-accent: #3cc0f0;
+  --color-accent-content: #1a3167;
+  --color-neutral: #1a2b4a;
+  --color-neutral-content: #ffffff;
+  --color-info: #0369a1;
+  --color-info-content: #ffffff;
+  --color-success: #1e7b45;
+  --color-success-content: #ffffff;
+  --color-warning: #f59e0b;
+  --color-warning-content: #1a2b4a;
+  --color-error: #c0262d;
+  --color-error-content: #ffffff;
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Active item of the sidebar: white text on a light veil, accent marker on the left. */
+.menu a.nav-active {
+  background-color: rgb(255 255 255 / 0.15);
+  color: var(--color-secondary-content);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  font-weight: 600;
+}
+
+/*
+ * Tables that become a list of cards when their box is too narrow for the columns (NFR-12).
+ * Based on the width of the box, not of the screen, so it also works beside the sidebar.
+ * Usage: `cards-box` on the wrapper, `table-cards` on the table and, on the cells,
+ * `data-label` (label shown in the card), `cards-title`, `cards-actions`, `cards-skip` (hidden).
+ * `cards-frame` is a bordered wrapper of the table: the frame goes away with the cards.
+ * `cards-only` marks an element of the box that is shown only with the cards.
+ */
+.cards-box {
+  container: cards / inline-size;
+}
+
+@container cards (width >= 50rem) {
+  .cards-only {
+    display: none;
+  }
+}
+
+@container cards (width < 50rem) {
+  .table-cards,
+  .table-cards :is(tbody, tr, td, tfoot) {
+    display: block;
+  }
+  .cards-frame {
+    border: 0;
+    border-radius: 0;
+  }
+  .cards-frame .table-cards tbody {
+    padding: 0;
+  }
+  .table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-cards tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  .table-cards tbody tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.875rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    font-size: 0.875rem;
+  }
+  .table-cards td {
+    max-width: none;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-cards tbody td[data-label] {
+    position: relative;
+    min-height: 1.25rem;
+    padding-inline-start: 7.25rem;
+  }
+  .table-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    inset-inline-start: 0;
+    width: 6.75rem;
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+  }
+  .table-cards td:empty,
+  .table-cards td.cards-skip {
+    display: none;
+  }
+  .table-cards td.cards-title {
+    font-size: 1rem;
+  }
+  .table-cards td.cards-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-base-200);
+  }
+  .table-cards tfoot tr {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0.5rem 0.875rem;
+  }
+
+  /* Rows of a form: label above the field, amounts side by side. */
+  .table-cards.table-cards-form tbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-cards.table-cards-form tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .table-cards.table-cards-form tbody td[data-label] {
+    padding-inline-start: 0;
+  }
+  .table-cards.table-cards-form tbody td[data-label]::before {
+    position: static;
+    display: block;
+    width: auto;
+  }
+  .table-cards-form td.cards-wide {
+    grid-column: 1 / -1;
+  }
+  .table-cards-form tr:has(.cards-remove) td:first-child {
+    margin-inline-end: 3rem;
+  }
+  .table-cards-form td.cards-remove {
+    position: absolute;
+    top: 2.125rem;
+    inset-inline-end: 0.625rem;
+  }
+}
+
+/*
+ * `table-fit` on a `table-cards` table: it never grows past its box, whatever the data. The
+ * column widths come from the header cells and long values wrap, also inside a word.
+ */
+.table-fit {
+  table-layout: fixed;
+  width: 100%;
+}
+.table-fit td {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Sections of a record page (NFR-12): a row of tabs when they all fit, otherwise a grid of
+ * buttons with the icon above the label, so that every section is always in view.
+ */
+.section-tabs-box {
+  container: section-tabs / inline-size;
+}
+
+@container section-tabs (width < 58rem) {
+  .section-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+  .section-tabs > .tab {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    height: auto;
+    min-height: 4rem;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-field);
+    color: var(--color-base-content);
+    font-size: 0.8125rem;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+  .section-tabs > .tab::before {
+    display: none;
+  }
+  .section-tabs > .tab.tab-active {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  .section-tabs > .tab.tab-disabled {
+    opacity: 0.5;
+  }
+  .section-tabs > .tab > .badge {
+    position: absolute;
+    top: 0.25rem;
+    inset-inline-end: 0.25rem;
+  }
+  .section-tabs > .tab.tab-active > .badge {
+    border-color: transparent;
+    background-color: var(--color-primary-content);
+    color: var(--color-primary);
+    opacity: 1;
+  }
+}
+
+@container section-tabs (width < 40rem) {
+  .section-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Touch screens: controls big enough for a finger; 16px fields, or iOS zooms in on focus. */
+@media (pointer: coarse) {
+  .btn-sm,
+  .btn-xs {
+    --size: 2.5rem;
+  }
+  .input,
+  .select,
+  .textarea {
+    --font-size-min: 1rem;
+    --size: 2.75rem;
+  }
+  .menu li > a {
+    min-height: 2.75rem;
+    align-content: center;
+  }
+  .tab {
+    --tab-height: 2.75rem;
+  }
+  /* Bigger touch area without moving the text around. */
+  .link-touch {
+    display: inline-block;
+    margin-block: -0.625rem;
+    padding-block: 0.625rem;
+  }
+  .badge-touch {
+    --size: 2.5rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+.modal > .modal-box {
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Phones: every modal is a sheet at the bottom, with its buttons always in view. */
+@media (width < 40rem) {
+  .modal {
+    place-items: end;
+  }
+  .modal > .modal-box {
+    --modal-bl: 0;
+    --modal-br: 0;
+    width: 100%;
+    max-width: none;
+    padding: 1.25rem 1rem 0;
+  }
+  .modal-action {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-wrap: wrap;
+    margin: auto -1rem 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--color-base-300);
+    background-color: var(--color-base-100);
+  }
+  .modal-action > .btn {
+    flex: 1 1 auto;
+  }
+}

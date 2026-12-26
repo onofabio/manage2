@@ -1,0 +1,154 @@
+<section class="flex flex-col gap-4">
+  <a routerLink="/companies" class="link link-hover text-primary w-fit text-sm pointer-coarse:py-2">
+    ← {{ 'companies.detail.back' | translate }}
+  </a>
+
+  @if (notFound()) {
+    <div role="alert" class="alert alert-warning">
+      {{ 'companies.detail.not_found' | translate }}
+    </div>
+  } @else if (error()) {
+    <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+  } @else if (loading()) {
+    <div class="flex justify-center p-12">
+      <span class="loading loading-spinner loading-lg text-primary"></span>
+    </div>
+  } @else {
+    @let company = context.company();
+    <header class="flex flex-wrap items-center gap-3">
+      <h1 class="text-secondary text-xl font-semibold break-words sm:text-2xl">
+        @if (company) {
+          {{ company.company || ('companies.detail.no_name' | translate) }}
+        } @else {
+          {{ 'companies.detail.new' | translate }}
+        }
+      </h1>
+      @if (company) {
+        <span class="badge badge-primary badge-soft">
+          {{ 'companies.types.' + company.type | translate }}
+        </span>
+        @if (company.status) {
+          <span class="badge badge-info badge-soft">
+            @if (knownStatuses.has(company.status)) {
+              {{ 'companies.statuses.' + company.status | translate }}
+            } @else {
+              {{ company.status }}
+            }
+          </span>
+        }
+        @if (!company.active) {
+          <span class="badge badge-ghost">{{ 'companies.list.inactive' | translate }}</span>
+        }
+        @if (!company.can_edit) {
+          <span class="badge badge-warning badge-soft">
+            {{ 'companies.detail.read_only' | translate }}
+          </span>
+        }
+        @if (company.can_delete) {
+          <button
+            type="button"
+            class="btn btn-outline btn-error btn-sm ml-auto"
+            (click)="askDelete()"
+          >
+            <app-icon name="trash" />
+            {{ 'companies.delete.action' | translate }}
+          </button>
+        }
+      }
+    </header>
+
+    <div class="card bg-base-100 section-tabs-box overflow-hidden shadow-sm">
+      <nav
+        role="tablist"
+        class="section-tabs tabs tabs-border bg-base-100 border-base-300 border-b px-2"
+        [attr.aria-label]="'companies.detail.sections' | translate"
+      >
+        @for (tab of tabs; track tab.path) {
+          @if (company) {
+            <a
+              role="tab"
+              class="tab gap-2 whitespace-nowrap"
+              [routerLink]="['/companies', company.id, tab.path]"
+              routerLinkActive="tab-active text-primary font-semibold"
+              #rla="routerLinkActive"
+              [attr.aria-selected]="rla.isActive"
+            >
+              <app-icon [name]="tab.icon" />
+              {{ tab.label | translate }}
+              @if (tab.count) {
+                <span
+                  class="badge badge-sm"
+                  [class]="company.counts[tab.count] ? 'badge-primary' : 'badge-ghost opacity-60'"
+                  >{{ company.counts[tab.count] }}</span
+                >
+              }
+            </a>
+          } @else {
+            <span
+              role="tab"
+              class="tab gap-2 whitespace-nowrap"
+              [class.tab-active]="tab.path === 'general'"
+              [class.text-primary]="tab.path === 'general'"
+              [class.font-semibold]="tab.path === 'general'"
+              [class.tab-disabled]="tab.path !== 'general'"
+              [attr.aria-disabled]="tab.path !== 'general'"
+              [attr.title]="
+                tab.path === 'general' ? null : ('companies.detail.save_first' | translate)
+              "
+            >
+              <app-icon [name]="tab.icon" />
+              {{ tab.label | translate }}
+            </span>
+          }
+        }
+      </nav>
+      <div class="p-4 sm:p-6">
+        <router-outlet />
+      </div>
+    </div>
+  }
+</section>
+
+@if (deleting()) {
+  <app-delete-dialog
+    [heading]="'companies.delete.title' | translate"
+    [action]="'companies.delete.action' | translate"
+    [busy]="deleteBusy()"
+    [disabled]="!deleteSummary()"
+    [error]="deleteError() ? ('companies.delete.error_' + deleteError() | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(false)"
+  >
+    <p>
+      {{
+        'companies.delete.confirm'
+          | translate
+            : {
+                company: context.company()?.company || ('companies.detail.no_name' | translate),
+              }
+      }}
+    </p>
+    @if (deleteSummary(); as summary) {
+      <ul class="bg-base-200 rounded-field flex flex-col gap-1 p-3 text-sm">
+        @for (entity of deletedEntities; track entity) {
+          <li class="flex justify-between gap-3">
+            <span>{{ 'companies.tabs.' + entity | translate }}</span>
+            <span class="font-semibold">{{ summary[entity] }}</span>
+          </li>
+        }
+      </ul>
+      @if (summary.orders_and_invoices) {
+        <div class="alert alert-warning">
+          <app-icon name="warning" />
+          <span>{{
+            'companies.delete.orders_warning' | translate: { count: summary.orders_and_invoices }
+          }}</span>
+        </div>
+      }
+    } @else if (!deleteError()) {
+      <div class="flex justify-center p-4">
+        <span class="loading loading-spinner loading-md text-primary"></span>
+      </div>
+    }
+  </app-delete-dialog>
+}

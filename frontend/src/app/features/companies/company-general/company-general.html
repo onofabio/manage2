@@ -1,0 +1,224 @@
+<ng-template #field let-def>
+  <!-- The control is inside the label, in an @if the rule cannot see through. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+  <label
+    class="floating-label"
+    [class.sm:col-span-2]="def.span === 2"
+    [class.sm:col-span-3]="def.span === 3"
+    [class.sm:col-span-6]="def.span === 6"
+  >
+    <span>{{ 'companies.fields.' + def.label | translate }}</span>
+    @if (def.multiline) {
+      <textarea
+        class="textarea w-full"
+        [formControl]="control(def.name)"
+        [attr.maxlength]="def.maxlength"
+        [placeholder]="'companies.fields.' + def.label | translate"
+      ></textarea>
+    } @else {
+      <input
+        class="input w-full"
+        [type]="def.type ?? 'text'"
+        [formControl]="control(def.name)"
+        [attr.maxlength]="def.maxlength"
+        [placeholder]="'companies.fields.' + def.label | translate"
+      />
+    }
+  </label>
+</ng-template>
+
+<form class="flex flex-col gap-6" [formGroup]="form" (ngSubmit)="save()">
+  @switch (saveError()) {
+    @case ('duplicate_company') {
+      <div role="alert" class="alert alert-error">
+        {{ 'companies.form.duplicate_company' | translate }}
+      </div>
+    }
+    @case ('duplicate_vat') {
+      <div role="alert" class="alert alert-error">
+        {{ 'companies.form.duplicate_vat' | translate }}
+      </div>
+    }
+    @case ('invalid') {
+      <div role="alert" class="alert alert-error">{{ 'companies.form.invalid' | translate }}</div>
+    }
+    @case ('forbidden') {
+      <div role="alert" class="alert alert-error">{{ 'companies.form.forbidden' | translate }}</div>
+    }
+    @case ('generic') {
+      <div role="alert" class="alert alert-error">
+        {{ 'companies.form.save_error' | translate }}
+      </div>
+    }
+  }
+
+  <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+    <legend class="text-secondary mb-3 text-base font-semibold">
+      {{ 'companies.form.sections.main' | translate }}
+    </legend>
+    <label class="floating-label sm:col-span-4">
+      <span>{{ 'companies.fields.company' | translate }}</span>
+      <input
+        class="input w-full"
+        formControlName="company"
+        maxlength="255"
+        [placeholder]="'companies.fields.company' | translate"
+      />
+    </label>
+    <label class="floating-label sm:col-span-2">
+      <span>{{ 'companies.fields.legal_status' | translate }}</span>
+      <select class="select w-full" formControlName="legal_status">
+        <option value="">—</option>
+        @for (item of options()?.legal_statuses ?? []; track item) {
+          <option [value]="item">{{ item }}</option>
+        }
+        @if (
+          form.controls.legal_status.value &&
+          !options()?.legal_statuses?.includes(form.controls.legal_status.value)
+        ) {
+          <option [value]="form.controls.legal_status.value">
+            {{ form.controls.legal_status.value }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="floating-label sm:col-span-2">
+      <span>{{ 'companies.fields.type' | translate }}</span>
+      <select class="select w-full" formControlName="type">
+        @for (type of options()?.types ?? []; track type) {
+          <option [value]="type">{{ 'companies.types.' + type | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="floating-label sm:col-span-2">
+      <span>{{ 'companies.fields.status' | translate }}</span>
+      <select class="select w-full" formControlName="status">
+        <option value="">—</option>
+        @for (status of options()?.statuses ?? []; track status) {
+          <option [value]="status">{{ 'companies.statuses.' + status | translate }}</option>
+        }
+        @if (form.controls.status.value && !knownStatuses.has(form.controls.status.value)) {
+          <option [value]="form.controls.status.value">{{ form.controls.status.value }}</option>
+        }
+      </select>
+    </label>
+    <label class="floating-label sm:col-span-2">
+      <span>{{ 'companies.fields.priority' | translate }}</span>
+      <select class="select w-full" formControlName="priority">
+        @for (priority of options()?.priorities ?? []; track priority) {
+          <option [value]="priority">{{ 'companies.priorities.' + priority | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="floating-label sm:col-span-3">
+      <span>{{ 'companies.fields.referrer' | translate }}</span>
+      <select class="select w-full" formControlName="referrer">
+        <option [ngValue]="null">—</option>
+        @for (referrer of options()?.referrers ?? []; track referrer.id) {
+          <option [ngValue]="referrer.id">{{ referrer.value }}</option>
+        }
+      </select>
+    </label>
+    <label class="label sm:col-span-3 cursor-pointer gap-3 self-center">
+      <input type="checkbox" class="toggle toggle-primary" formControlName="active" />
+      <span class="text-base-content">{{ 'companies.fields.active' | translate }}</span>
+    </label>
+
+    <div class="sm:col-span-6">
+      <p class="mb-2 text-sm font-medium">{{ 'companies.fields.assigned_users' | translate }}</p>
+      <app-user-picker
+        [label]="'companies.fields.assigned_users' | translate"
+        [available]="options()?.users ?? []"
+        [users]="form.controls.assigned_users.value"
+        (usersChange)="setAssigned($event)"
+        [disabled]="form.disabled"
+      />
+    </div>
+  </fieldset>
+
+  <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+    <legend class="text-secondary mb-3 text-base font-semibold">
+      {{ 'companies.form.sections.legal_address' | translate }}
+    </legend>
+    @for (def of legalAddress; track def.name) {
+      <ng-container *ngTemplateOutlet="field; context: { $implicit: def }" />
+    }
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-4">
+    <legend
+      class="text-secondary mb-3 flex w-full flex-wrap items-center gap-3 text-base font-semibold"
+    >
+      {{ 'companies.form.sections.operational_address' | translate }}
+      <span class="text-base-content/60 text-sm font-normal">
+        {{ 'companies.form.if_different' | translate }}
+      </span>
+    </legend>
+    @if (showOperational()) {
+      @if (!form.disabled) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm text-primary w-fit"
+          (click)="copyLegalAddress()"
+        >
+          {{ 'companies.form.copy_legal_address' | translate }}
+        </button>
+      }
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+        @for (def of operationalAddress; track def.name) {
+          <ng-container *ngTemplateOutlet="field; context: { $implicit: def }" />
+        }
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="btn btn-outline btn-primary btn-sm w-fit"
+        (click)="showOperational.set(true)"
+      >
+        {{ 'companies.form.add_operational_address' | translate }}
+      </button>
+    }
+  </fieldset>
+
+  @for (section of sections; track section.title) {
+    <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+      <legend class="text-secondary mb-3 text-base font-semibold">
+        {{ 'companies.form.sections.' + section.title | translate }}
+      </legend>
+      @for (def of section.fields; track def.name) {
+        <ng-container *ngTemplateOutlet="field; context: { $implicit: def }" />
+      }
+    </fieldset>
+  }
+
+  <fieldset>
+    <legend class="text-secondary mb-3 text-base font-semibold">
+      {{ 'companies.fields.notes' | translate }}
+    </legend>
+    <textarea
+      class="textarea w-full"
+      rows="3"
+      formControlName="notes"
+      maxlength="255"
+      [attr.aria-label]="'companies.fields.notes' | translate"
+    ></textarea>
+  </fieldset>
+
+  @if (context.canEdit()) {
+    <div
+      class="border-base-300 sticky bottom-0 -mx-4 flex items-center justify-end gap-3 border-t bg-base-100/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6"
+    >
+      @if (saved() && form.pristine) {
+        <span class="text-success text-sm font-medium" role="status">
+          ✓ {{ 'companies.form.saved' | translate }}
+        </span>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ (context.isNew() ? 'companies.form.create' : 'companies.form.save') | translate }}
+      </button>
+    </div>
+  }
+</form>

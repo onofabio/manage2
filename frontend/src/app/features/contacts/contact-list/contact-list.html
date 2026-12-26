@@ -1,0 +1,375 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-secondary text-2xl font-semibold"><app-menu-label section="contacts" /></h1>
+    <div class="flex items-center gap-3">
+      <span class="badge badge-primary badge-soft">
+        {{ 'contacts.total' | translate: { count: total() } }}
+      </span>
+      <button type="button" class="btn btn-primary btn-sm" (click)="edit(null)">
+        <app-icon name="plus" />
+        {{ 'companies.contacts.new' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div role="status">
+    @if (notice(); as done) {
+      <div class="alert alert-success">
+        <app-icon name="check" />
+        <span class="grow">{{ done.key | translate: { name: done.name || '—' } }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          [attr.aria-label]="'contacts.dismiss' | translate"
+          (click)="notice.set(null)"
+        >
+          <app-icon name="remove" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="input w-full sm:w-auto sm:grow">
+          <span class="sr-only">{{ 'companies.list.search' | translate }}</span>
+          <input
+            type="search"
+            maxlength="100"
+            [formControl]="searchControl"
+            [placeholder]="'contacts.search_placeholder' | translate"
+          />
+        </label>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [class.btn-outline]="!showFilters()"
+          [attr.aria-expanded]="showFilters()"
+          aria-controls="contact-filters"
+          (click)="showFilters.set(!showFilters())"
+        >
+          {{ 'companies.list.filters' | translate }}
+          @if (activeFilterCount() > 0) {
+            <span class="badge badge-accent badge-sm">{{ activeFilterCount() }}</span>
+          }
+        </button>
+        <button type="button" class="btn btn-ghost" (click)="resetFilters()">
+          {{ 'companies.list.reset' | translate }}
+        </button>
+      </div>
+
+      @if (showFilters()) {
+        <form
+          id="contact-filters"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          [formGroup]="filtersForm"
+        >
+          <label class="floating-label">
+            <span>{{ 'contacts.filter_assigned_user' | translate }}</span>
+            <select class="select w-full" formControlName="assigned_user">
+              <option value="">{{ 'common.all' | translate }}</option>
+              @for (user of options()?.users ?? []; track user) {
+                <option [value]="user">{{ user }}</option>
+              }
+              @if (options()?.former_users?.length) {
+                <optgroup [label]="'user_picker.removed_group' | translate">
+                  @for (user of options()?.former_users ?? []; track user) {
+                    <option [value]="user">{{ user }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'contacts.filter_has_company' | translate }}</span>
+            <select class="select w-full" formControlName="has_company">
+              <option value="">{{ 'common.all' | translate }}</option>
+              <option value="true">{{ 'common.yes' | translate }}</option>
+              <option value="false">{{ 'common.no' | translate }}</option>
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'contacts.filter_key_contact' | translate }}</span>
+            <select class="select w-full" formControlName="key_contact">
+              <option value="">{{ 'common.all' | translate }}</option>
+              <option value="true">{{ 'common.yes' | translate }}</option>
+              <option value="false">{{ 'common.no' | translate }}</option>
+            </select>
+          </label>
+          <label class="floating-label">
+            <span>{{ 'contacts.filter_opt_out' | translate }}</span>
+            <select class="select w-full" formControlName="opt_out">
+              <option value="">{{ 'common.all' | translate }}</option>
+              <option value="true">{{ 'common.yes' | translate }}</option>
+              <option value="false">{{ 'common.no' | translate }}</option>
+            </select>
+          </label>
+        </form>
+      }
+    </div>
+  </div>
+
+  <div class="card bg-base-100 overflow-hidden shadow-sm">
+    @if (error()) {
+      <div role="alert" class="alert alert-error m-4">{{ 'common.load_error' | translate }}</div>
+    }
+    <div class="cards-box overflow-x-auto">
+      <div class="cards-only border-base-300 flex items-center gap-2 border-b p-3">
+        <label class="select grow">
+          <span class="label max-[23rem]:sr-only">{{ 'companies.list.sort_by' | translate }}</span>
+          <select (change)="setSort($any($event.target).value)">
+            @for (column of sortFields; track column.field) {
+              <option [value]="column.field" [selected]="column.field === query().sort">
+                {{ column.label | translate }}
+              </option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-square btn-outline btn-primary"
+          [attr.aria-label]="
+            (query().direction === 'asc' ? 'companies.list.sort_asc' : 'companies.list.sort_desc')
+              | translate
+          "
+          (click)="sortBy(query().sort)"
+        >
+          <span aria-hidden="true">{{ query().direction === 'asc' ? '▲' : '▼' }}</span>
+        </button>
+      </div>
+      <table class="table-cards table-fit table-sm table" [attr.aria-busy]="loading()">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            @for (column of columns; track $index) {
+              <th
+                scope="col"
+                class="align-top"
+                [style.width]="column.width"
+                [attr.aria-sort]="ariaSort(column)"
+              >
+                @for (sort of column.sorts; track sort.field) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs -mx-2 flex font-semibold text-inherit hover:bg-white/10"
+                    [attr.title]="sort.icon ? (sort.label | translate) : null"
+                    (click)="sortBy(sort.field)"
+                  >
+                    @if (sort.icon; as icon) {
+                      <app-icon [name]="icon" />
+                      <span class="sr-only">{{ sort.label | translate }}</span>
+                    } @else {
+                      {{ sort.label | translate }}
+                    }
+                    @if (query().sort === sort.field) {
+                      <span aria-hidden="true" class="text-accent">{{
+                        query().direction === 'asc' ? '▲' : '▼'
+                      }}</span>
+                    }
+                  </button>
+                } @empty {
+                  <span class="text-xs leading-6">{{ 'companies.fields.notes' | translate }}</span>
+                }
+              </th>
+            }
+            @if (hasActions()) {
+              <th scope="col" class="w-20 pointer-coarse:w-28">
+                <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (contact of items(); track contact.id) {
+            <tr
+              class="hover:bg-primary/5 border-base-200"
+              [class.cursor-pointer]="contact.can_edit"
+              (click)="contact.can_edit && edit(contact)"
+            >
+              <td class="cards-title">
+                @if (contact.can_edit) {
+                  <button
+                    type="button"
+                    class="link link-hover text-primary text-start font-medium"
+                    (click)="$event.stopPropagation(); edit(contact)"
+                  >
+                    {{ listName(contact) || '—' }}
+                  </button>
+                } @else {
+                  <span class="text-primary font-medium">{{ listName(contact) || '—' }}</span>
+                }
+                @if (contact.key_contact) {
+                  <span class="badge badge-accent badge-sm ml-1 whitespace-nowrap">
+                    {{ 'companies.contacts.key_contact' | translate }}
+                  </span>
+                }
+                @if (contact.opt_out) {
+                  <span class="badge badge-ghost badge-sm ml-1 whitespace-nowrap">opt-out</span>
+                }
+                @if (contact.role) {
+                  <div class="text-base-content/70 text-xs font-normal">{{ contact.role }}</div>
+                }
+              </td>
+              <td
+                [attr.data-label]="'contacts.company' | translate"
+                [class.cards-skip]="!contact.company_id"
+              >
+                @if (contact.company_id) {
+                  <a
+                    class="link link-hover link-primary link-touch"
+                    [routerLink]="['/companies', contact.company_id]"
+                    (click)="$event.stopPropagation()"
+                    >{{ contact.company || '—' }}</a
+                  >
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.email' | translate"
+                [class.cards-skip]="!contact.email"
+              >
+                @if (contact.email) {
+                  <a
+                    class="link link-hover link-primary link-touch"
+                    [href]="'mailto:' + contact.email"
+                    (click)="$event.stopPropagation()"
+                    >{{ contact.email }}</a
+                  >
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.telephone' | translate"
+                [class.cards-skip]="!contact.phone && !contact.office_phone && !contact.mobile"
+              >
+                <app-contact-phones [contact]="contact" />
+              </td>
+              <td
+                class="truncate"
+                [attr.data-label]="'companies.fields.notes' | translate"
+                [class.cards-skip]="!contact.note"
+                [attr.title]="contact.note || null"
+              >
+                {{ contact.note }}
+              </td>
+              <td [attr.data-label]="'companies.tabs.reminders' | translate">
+                <span
+                  class="badge badge-sm gap-1"
+                  [class]="contact.reminder_count ? 'badge-warning' : 'badge-ghost opacity-60'"
+                  ><app-icon name="reminder" [size]="12" />{{ contact.reminder_count }}</span
+                >
+              </td>
+              @if (hasActions()) {
+                <td
+                  class="cards-actions whitespace-nowrap text-right"
+                  [class.cards-skip]="!contact.can_edit"
+                >
+                  @if (contact.can_edit) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square text-primary"
+                      [attr.aria-label]="'companies.contacts.edit' | translate"
+                      [attr.title]="'companies.contacts.edit' | translate"
+                      (click)="$event.stopPropagation(); edit(contact)"
+                    >
+                      <app-icon name="edit" />
+                    </button>
+                  }
+                  @if (contact.can_delete) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square text-error"
+                      [attr.aria-label]="'contacts.delete' | translate"
+                      [attr.title]="'contacts.delete' | translate"
+                      (click)="$event.stopPropagation(); askDelete(contact)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            @if (!loading() && !error()) {
+              <tr>
+                <td [attr.colspan]="columns.length" class="py-8 text-center">
+                  {{ 'contacts.empty' | translate }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="border-base-300 flex flex-wrap items-center justify-between gap-2 border-t p-4">
+      <label class="flex items-center gap-2 text-sm">
+        {{ 'companies.list.page_size' | translate }}
+        <select
+          class="select select-sm w-24"
+          [value]="'' + query().page_size"
+          (change)="setPageSize($any($event.target).value)"
+        >
+          @for (size of pageSizes; track size) {
+            <option [value]="'' + size" [selected]="size === query().page_size">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <nav class="join" [attr.aria-label]="'companies.list.pagination' | translate">
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page <= 1"
+          (click)="goToPage(query().page - 1)"
+          [attr.aria-label]="'companies.list.previous' | translate"
+        >
+          «
+        </button>
+        <span class="join-item btn btn-sm pointer-events-none">
+          {{ 'companies.list.page_of' | translate: { page: query().page, pages: pageCount() } }}
+        </span>
+        <button
+          type="button"
+          class="join-item btn btn-sm"
+          [disabled]="query().page >= pageCount()"
+          (click)="goToPage(query().page + 1)"
+          [attr.aria-label]="'companies.list.next' | translate"
+        >
+          »
+        </button>
+      </nav>
+    </footer>
+  </div>
+</section>
+
+@if (editing() !== undefined) {
+  <app-contact-form
+    [contact]="editing() ?? null"
+    [pickCompany]="true"
+    [initialCompany]="editingCompany()"
+    [companyRequired]="companyRequired"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as contact) {
+  <app-delete-dialog
+    [heading]="'contacts.delete_title' | translate"
+    [action]="'contacts.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('contacts.delete_error' | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  >
+    <p>
+      {{ 'contacts.delete_confirm' | translate: { name: listName(contact) || '—' } }}
+    </p>
+    @if (contact.key_contact) {
+      <div class="alert alert-warning">
+        <app-icon name="warning" />
+        <span>{{
+          'contacts.delete_key_contact' | translate: { company: contact.company || '—' }
+        }}</span>
+      </div>
+    }
+  </app-delete-dialog>
+}

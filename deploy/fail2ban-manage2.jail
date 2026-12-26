@@ -1,0 +1,13 @@
+# /etc/fail2ban/jail.d/manage2-login.conf
+# 8 login falliti in 10 minuti dallo stesso indirizzo: bloccato per 15 minuti
+[manage2-login]
+enabled  = true
+backend  = auto
+port     = http,https
+filter   = manage2-login
+logpath  = /var/log/apache2/manage2-access.log
+maxretry = 8
+findtime = 10m
+bantime  = 15m
+# Aggiungere qui l'IP fisso dell'ufficio, se c'è, per non bloccare tutti per l'errore di uno
+ignoreip = 127.0.0.1/8 ::1

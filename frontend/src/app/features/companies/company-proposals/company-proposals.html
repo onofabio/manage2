@@ -1,0 +1,318 @@
+<div class="mb-4 flex items-center justify-between gap-3">
+  <h2 class="text-secondary flex items-center gap-2 text-base font-semibold">
+    <app-icon name="proposal" class="text-primary" />
+    {{ 'companies.tabs.proposals' | translate }}
+  </h2>
+  @if (context.canEdit()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="editing.set(null)">
+      <app-icon name="plus" />
+      {{ 'proposals.new' | translate }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+} @else if (proposals().length === 0) {
+  <p class="text-base-content/70 py-8 text-center">{{ 'proposals.empty' | translate }}</p>
+} @else {
+  <div class="cards-box">
+    <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+      <table class="table-cards table-fit table-sm table">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col" class="w-16">#</th>
+            <th scope="col" class="w-24">{{ 'proposals.insert_date' | translate }}</th>
+            <th scope="col">{{ 'proposals.description' | translate }}</th>
+            <th scope="col" class="w-32">{{ 'proposals.state' | translate }}</th>
+            <th scope="col" class="w-36 text-right">{{ 'proposals.total' | translate }}</th>
+            <th scope="col" class="w-36 pointer-coarse:w-28">
+              <span class="sr-only">{{ 'proposals.actions' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (proposal of proposals(); track proposal.id) {
+            @let editable = context.canEdit() && proposal.status === 'proposal';
+            <tr class="hover:bg-primary/5 border-base-200 [&>td]:align-top">
+              <td class="cards-title text-primary font-medium">
+                <span class="cards-only"># </span>{{ proposal.id }}
+              </td>
+              <td class="whitespace-nowrap" [attr.data-label]="'proposals.insert_date' | translate">
+                {{ proposal.insert_date ? (proposal.insert_date | date: 'dd/MM/yyyy') : '—' }}
+              </td>
+              <td>
+                <p class="line-clamp-3 whitespace-pre-line">
+                  {{ proposal.description || ('proposals.no_description' | translate) }}
+                </p>
+                <p class="text-base-content/70 text-xs">
+                  {{
+                    (proposal.items.length === 1
+                      ? 'proposals.item_count_one'
+                      : 'proposals.item_count_other'
+                    ) | translate: { count: proposal.items.length }
+                  }}
+                </p>
+              </td>
+              <td [attr.data-label]="'proposals.state' | translate">
+                @switch (proposal.status) {
+                  @case ('proposal') {
+                    <span class="badge badge-info badge-soft badge-sm">
+                      {{ 'proposals.status.proposal' | translate }}
+                    </span>
+                  }
+                  @case ('order') {
+                    <span class="badge badge-success badge-soft badge-sm">
+                      {{ 'proposals.status.order' | translate }}
+                    </span>
+                    @if (proposal.order_date) {
+                      <div class="text-base-content/70 text-xs">
+                        {{ proposal.order_date | date: 'dd/MM/yyyy' }}
+                      </div>
+                    }
+                  }
+                  @case ('invoice') {
+                    <span class="badge badge-neutral badge-soft badge-sm">
+                      {{ 'proposals.status.invoice' | translate }}
+                    </span>
+                    @if (proposal.invoice_date) {
+                      <div class="text-base-content/70 text-xs">
+                        {{ proposal.invoice_date | date: 'dd/MM/yyyy' }}
+                      </div>
+                    }
+                    @if (proposal.invoice) {
+                      <div class="text-xs">
+                        {{ 'proposals.invoice_short' | translate: { number: proposal.invoice } }}
+                      </div>
+                    } @else {
+                      <div class="text-warning flex items-center gap-1 text-xs" data-warning>
+                        <app-icon name="warning" [size]="14" />
+                        {{ 'proposals.invoice_missing' | translate }}
+                      </div>
+                    }
+                  }
+                  @default {
+                    <span class="badge badge-ghost badge-sm">{{ proposal.status || '—' }}</span>
+                  }
+                }
+              </td>
+              <td class="text-right font-medium" [attr.data-label]="'proposals.total' | translate">
+                {{ proposal.total | eur }}
+                @if (proposal.discount !== '0.00') {
+                  <div class="text-base-content/70 text-xs font-normal">
+                    {{ 'proposals.discount_of' | translate: { amount: (proposal.discount | eur) } }}
+                  </div>
+                }
+              </td>
+              <td class="cards-actions text-right">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  [attr.aria-label]="(editable ? 'proposals.edit' : 'proposals.view') | translate"
+                  [attr.title]="(editable ? 'proposals.edit' : 'proposals.view') | translate"
+                  (click)="editing.set(proposal)"
+                >
+                  <app-icon [name]="editable ? 'edit' : 'view'" />
+                </button>
+                <a
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  target="_blank"
+                  rel="noopener"
+                  [href]="pdfUrl(proposal)"
+                  [attr.aria-label]="'proposals.pdf' | translate"
+                  [attr.title]="'proposals.pdf' | translate"
+                >
+                  <app-icon name="pdf" />
+                </a>
+                @if (context.canEdit()) {
+                  @if (next(proposal); as step) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square text-success"
+                      [attr.aria-label]="'proposals.to_' + step | translate"
+                      [attr.title]="'proposals.to_' + step | translate"
+                      (click)="askStatus(proposal)"
+                    >
+                      <app-icon name="next" />
+                    </button>
+                  }
+                  @if (proposal.status === 'invoice') {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square"
+                      [class]="proposal.invoice ? 'text-primary' : 'text-warning'"
+                      [attr.aria-label]="'proposals.set_invoice' | translate"
+                      [attr.title]="'proposals.set_invoice' | translate"
+                      (click)="askInvoice(proposal)"
+                    >
+                      <app-icon name="edit" />
+                    </button>
+                  }
+                }
+                @if (context.company()?.can_delete) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'proposals.delete' | translate"
+                    [attr.title]="'proposals.delete' | translate"
+                    (click)="askDelete(proposal)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="text-right">{{ 'proposals.grand_total' | translate }}</td>
+            <td class="text-primary text-right font-semibold" data-total="grand">
+              {{ grandTotal() | eur }}
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-proposal-form
+    [companyId]="context.company()!.id"
+    [proposal]="editing() ?? null"
+    [readonly]="!context.canEdit()"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (changing(); as change) {
+  <div
+    class="modal modal-open"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="proposal-status"
+  >
+    <form class="modal-box flex flex-col gap-4" (submit)="$event.preventDefault(); confirmStatus()">
+      <h2 id="proposal-status" class="text-secondary text-lg font-semibold">
+        {{ 'proposals.to_' + change.next | translate }}
+      </h2>
+      <p>
+        {{ 'proposals.status_confirm_' + change.next | translate: { id: change.proposal.id } }}
+      </p>
+      @if (change.next === 'invoice') {
+        <label class="floating-label">
+          <span>{{ 'proposals.invoice_number_optional' | translate }}</span>
+          <input
+            class="input w-full"
+            type="text"
+            [formControl]="invoiceNumber"
+            [attr.maxlength]="invoiceMax"
+            [placeholder]="'proposals.invoice_number_optional' | translate"
+          />
+        </label>
+      }
+      @if (actionError(); as err) {
+        <div role="alert" class="alert alert-error">
+          {{ 'proposals.action_errors.' + err | translate }}
+        </div>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" (click)="cancelDialogs()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          @if (busy()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ 'proposals.confirm' | translate }}
+        </button>
+      </div>
+    </form>
+    <button
+      type="button"
+      class="modal-backdrop"
+      (click)="cancelDialogs()"
+      [attr.aria-label]="'common.cancel' | translate"
+    ></button>
+  </div>
+}
+
+@if (invoicing(); as proposal) {
+  <div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="proposal-invoice">
+    <form
+      class="modal-box flex flex-col gap-4"
+      (submit)="$event.preventDefault(); confirmInvoice()"
+    >
+      <h2 id="proposal-invoice" class="text-secondary text-lg font-semibold">
+        {{ 'proposals.set_invoice' | translate }}
+      </h2>
+      <p>{{ 'proposals.invoice_of' | translate: { id: proposal.id } }}</p>
+      <label class="floating-label">
+        <span>{{ 'proposals.invoice_number' | translate }}</span>
+        <input
+          class="input w-full"
+          type="text"
+          [formControl]="invoiceNumber"
+          [attr.maxlength]="invoiceMax"
+          [placeholder]="'proposals.invoice_number' | translate"
+        />
+      </label>
+      @if (proposal.invoice_name) {
+        <p class="text-sm">
+          {{ 'proposals.invoice_file' | translate }}: {{ proposal.invoice_name }}
+        </p>
+      }
+      @if (actionError(); as err) {
+        <div role="alert" class="alert alert-error">
+          {{ 'proposals.action_errors.' + err | translate }}
+        </div>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" (click)="cancelDialogs()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          @if (busy()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ 'companies.form.save' | translate }}
+        </button>
+      </div>
+    </form>
+    <button
+      type="button"
+      class="modal-backdrop"
+      (click)="cancelDialogs()"
+      [attr.aria-label]="'common.cancel' | translate"
+    ></button>
+  </div>
+}
+
+@if (deleting(); as proposal) {
+  <app-delete-dialog
+    [heading]="'proposals.delete_title' | translate"
+    [action]="'proposals.delete' | translate"
+    [busy]="busy()"
+    [error]="actionError() ? ('proposals.action_errors.' + actionError() | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDialogs()"
+  >
+    <p>
+      {{
+        'proposals.delete_confirm' | translate: { id: proposal.id, total: (proposal.total | eur) }
+      }}
+    </p>
+    @if (proposal.status !== 'proposal') {
+      <div role="alert" class="alert alert-warning alert-soft">
+        {{ 'proposals.delete_warning' | translate }}
+      </div>
+    }
+  </app-delete-dialog>
+}

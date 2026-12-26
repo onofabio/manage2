@@ -1,0 +1,9 @@
+# /etc/systemd/system/manage2-backup.service
+[Unit]
+Description=Manage 2.0 - backup di database e file
+After=mariadb.service
+
+[Service]
+Type=oneshot
+Environment=DB_NAME=manage2
+ExecStart=/usr/local/sbin/manage2-backup

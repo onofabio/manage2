@@ -1,0 +1,133 @@
+<div class="mb-4 flex items-center justify-between gap-3">
+  <h2 class="text-secondary flex items-center gap-2 text-base font-semibold">
+    <app-icon name="note" class="text-primary" />
+    {{ 'companies.tabs.notes' | translate }}
+  </h2>
+  @if (context.canEdit()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="editing.set(null)">
+      <app-icon name="plus" />
+      {{ 'notes.new' | translate }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+} @else if (notes().length === 0) {
+  <p class="text-base-content/70 py-8 text-center">{{ 'notes.empty' | translate }}</p>
+} @else {
+  <div class="cards-box">
+    <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+      <table class="table-cards table-fit table-sm table">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col" class="w-40">
+              {{ 'notes.datetime' | translate }} / {{ 'notes.user' | translate }}
+            </th>
+            <th scope="col" class="w-28">{{ 'notes.type' | translate }}</th>
+            <th scope="col">{{ 'notes.text' | translate }}</th>
+            @if (context.canEdit()) {
+              <th scope="col" class="w-20 pointer-coarse:w-28">
+                <span class="sr-only">{{ 'notes.actions' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (note of notes(); track note.id) {
+            <tr class="hover:bg-primary/5 border-base-200 [&>td]:align-top">
+              <td class="cards-title whitespace-nowrap">
+                <div class="text-primary font-medium">
+                  {{ note.note_datetime | date: 'dd/MM/yyyy HH:mm' }}
+                </div>
+                <div class="text-base-content/70 truncate text-xs" [attr.title]="note.user">
+                  {{ note.user }}
+                </div>
+              </td>
+              <td class="whitespace-nowrap">
+                <span class="badge badge-accent badge-sm">
+                  {{ note.note_type_text | noteTypeLabel | translate }}
+                </span>
+              </td>
+              <td>
+                <p class="whitespace-pre-line" [class.line-clamp-4]="!expanded().has(note.id)">
+                  {{ note.text }}
+                </p>
+                @if (isLong(note)) {
+                  <button
+                    type="button"
+                    class="link link-primary link-hover mt-1 text-xs pointer-coarse:py-2 pointer-coarse:text-sm"
+                    [attr.aria-expanded]="expanded().has(note.id)"
+                    (click)="toggle(note.id)"
+                  >
+                    {{
+                      (expanded().has(note.id) ? 'notes.show_less' : 'notes.show_more') | translate
+                    }}
+                  </button>
+                }
+              </td>
+              @if (context.canEdit()) {
+                <td class="cards-actions whitespace-nowrap text-right">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-primary"
+                    [attr.aria-label]="'notes.edit' | translate"
+                    [attr.title]="'notes.edit' | translate"
+                    (click)="editing.set(note)"
+                  >
+                    <app-icon name="edit" />
+                  </button>
+                  @if (context.company()?.can_delete) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-square text-error"
+                      [attr.aria-label]="'notes.delete' | translate"
+                      [attr.title]="'notes.delete' | translate"
+                      (click)="deleting.set(note)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-note-form
+    [companyId]="context.company()!.id"
+    [note]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as note) {
+  <app-delete-dialog
+    [heading]="'notes.delete_title' | translate"
+    [action]="'notes.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('notes.delete_error' | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  >
+    <p>
+      {{
+        'notes.delete_confirm'
+          | translate: { date: (note.note_datetime | date: 'dd/MM/yyyy HH:mm'), user: note.user }
+      }}
+    </p>
+    <p class="bg-base-200 rounded-field line-clamp-3 p-3 text-sm whitespace-pre-line">
+      {{ note.text }}
+    </p>
+  </app-delete-dialog>
+}

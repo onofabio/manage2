@@ -1,0 +1,10 @@
+# /etc/systemd/system/manage2-backup.timer
+[Unit]
+Description=Manage 2.0 - backup ogni notte alle 02:30
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

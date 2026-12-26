@@ -1,0 +1,303 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="proposal-form-title">
+  <form
+    class="modal-box flex w-11/12 max-w-5xl flex-col gap-4"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <h2
+      id="proposal-form-title"
+      class="text-secondary flex flex-wrap items-center gap-2 text-lg font-semibold"
+    >
+      <app-icon name="proposal" [size]="20" class="text-primary" />
+      @if (proposal(); as current) {
+        {{
+          (editable() ? 'proposals.edit_title' : 'proposals.view_title')
+            | translate: { id: current.id }
+        }}
+      } @else {
+        {{ 'proposals.new' | translate }}
+      }
+      @if (companyName()) {
+        <span class="text-base-content/70 font-normal">· {{ companyName() }}</span>
+      }
+    </h2>
+
+    @if (proposal(); as current) {
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span>
+          {{ 'proposals.insert_date' | translate }}:
+          {{ current.insert_date ? (current.insert_date | date: 'dd/MM/yyyy') : '—' }}
+        </span>
+        @if (current.order_date) {
+          <span>
+            {{ 'proposals.order_date' | translate }}: {{ current.order_date | date: 'dd/MM/yyyy' }}
+          </span>
+        }
+        @if (current.invoice_date) {
+          <span>
+            {{ 'proposals.invoice_date' | translate }}:
+            {{ current.invoice_date | date: 'dd/MM/yyyy' }}
+          </span>
+        }
+        @if (current.status === 'invoice') {
+          <span>
+            {{ 'proposals.invoice_number' | translate }}:
+            {{ current.invoice || ('proposals.invoice_missing' | translate) }}
+          </span>
+        }
+        @if (current.invoice_name) {
+          <span>{{ 'proposals.invoice_file' | translate }}: {{ current.invoice_name }}</span>
+        }
+      </div>
+      @if (!editable() && !readonly()) {
+        <div role="status" class="alert alert-info alert-soft">
+          {{ 'proposals.locked' | translate }}
+        </div>
+      }
+    }
+
+    @switch (error()) {
+      @case ('forbidden') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.forbidden' | translate }}
+        </div>
+      }
+      @case ('generic') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.save_error' | translate }}
+        </div>
+      }
+      @case (null) {}
+      @default {
+        <div role="alert" class="alert alert-error">
+          {{ 'proposals.errors.' + error() | translate }}
+        </div>
+      }
+    }
+
+    <label class="floating-label">
+      <span>{{ 'proposals.description' | translate }}</span>
+      <textarea
+        class="textarea w-full"
+        rows="2"
+        formControlName="description"
+        [attr.maxlength]="textMax"
+        [placeholder]="'proposals.description' | translate"
+      ></textarea>
+    </label>
+
+    <fieldset class="fieldset" formArrayName="items">
+      <legend class="fieldset-legend">{{ 'proposals.items' | translate }}</legend>
+      <div class="cards-box">
+        <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+          <table class="table-cards table-cards-form table-sm table">
+            <thead>
+              <tr class="bg-secondary text-secondary-content">
+                <th scope="col" class="w-48">{{ 'proposals.code' | translate }}</th>
+                <th scope="col">{{ 'proposals.item_description' | translate }}</th>
+                <th scope="col" class="w-36 text-right">{{ 'proposals.amount' | translate }}</th>
+                <th scope="col" class="w-36 text-right">{{ 'proposals.discount' | translate }}</th>
+                @if (editable()) {
+                  <th scope="col" class="w-10">
+                    <span class="sr-only">{{ 'proposals.actions' | translate }}</span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of items.controls; track row; let i = $index) {
+                <tr [formGroupName]="i" class="border-base-200 [&>td]:align-top">
+                  <td class="cards-wide" [attr.data-label]="'proposals.code' | translate">
+                    <select
+                      class="select select-sm w-full"
+                      formControlName="code"
+                      [attr.aria-label]="'proposals.code' | translate"
+                      (change)="onCodeChange(i)"
+                    >
+                      <option value="">—</option>
+                      @for (product of products(); track product.id) {
+                        <option [value]="product.code" [attr.title]="product.description">
+                          {{ product.code }}
+                        </option>
+                      }
+                      @for (code of missingCodes(); track code) {
+                        <option [value]="code">{{ code }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td
+                    class="cards-wide"
+                    [attr.data-label]="'proposals.item_description' | translate"
+                  >
+                    <input
+                      class="input input-sm w-full"
+                      type="text"
+                      formControlName="description"
+                      [attr.maxlength]="descriptionMax"
+                      [attr.aria-label]="'proposals.item_description' | translate"
+                      [class.input-error]="
+                        row.controls.description.touched && row.controls.description.invalid
+                      "
+                    />
+                    @if (row.controls.description.touched && row.controls.description.invalid) {
+                      <p class="text-error mt-1 text-xs">
+                        {{ 'proposals.item_description_required' | translate }}
+                      </p>
+                    }
+                  </td>
+                  <td [attr.data-label]="'proposals.amount' | translate">
+                    <input
+                      class="input input-sm w-full text-right"
+                      type="text"
+                      inputmode="decimal"
+                      formControlName="amount"
+                      [attr.aria-label]="'proposals.amount' | translate"
+                      [class.input-error]="
+                        row.controls.amount.touched && row.controls.amount.invalid
+                      "
+                    />
+                    @if (row.controls.amount.touched && row.controls.amount.invalid) {
+                      <p class="text-error mt-1 text-xs">
+                        {{ 'proposals.amount_invalid' | translate }}
+                      </p>
+                    }
+                  </td>
+                  <td [attr.data-label]="'proposals.discount' | translate">
+                    <input
+                      class="input input-sm w-full text-right"
+                      type="text"
+                      inputmode="decimal"
+                      formControlName="discount"
+                      placeholder="0"
+                      [attr.aria-label]="'proposals.discount' | translate"
+                      [class.input-error]="
+                        (row.controls.discount.touched && row.controls.discount.invalid) ||
+                        (row.touched && row.hasError('discountExceeds'))
+                      "
+                    />
+                    @if (row.controls.discount.touched && row.controls.discount.invalid) {
+                      <p class="text-error mt-1 text-xs">
+                        {{ 'proposals.amount_invalid' | translate }}
+                      </p>
+                    } @else if (row.touched && row.hasError('discountExceeds')) {
+                      <p class="text-error mt-1 text-xs">
+                        {{ 'proposals.discount_exceeds' | translate }}
+                      </p>
+                    }
+                  </td>
+                  @if (editable()) {
+                    <td class="cards-remove">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-xs btn-square text-error"
+                        [disabled]="items.length === 1"
+                        [attr.aria-label]="'proposals.remove_item' | translate"
+                        [attr.title]="'proposals.remove_item' | translate"
+                        (click)="removeItem(i)"
+                      >
+                        <app-icon name="remove" />
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2" class="text-right">{{ 'proposals.totals' | translate }}</td>
+                <td class="text-right whitespace-nowrap" data-total="amount">
+                  {{ fromCents(totals().amount) | eur }}
+                </td>
+                <td class="text-right whitespace-nowrap" data-total="discount">
+                  {{ fromCents(totals().discount) | eur }}
+                </td>
+                @if (editable()) {
+                  <td></td>
+                }
+              </tr>
+              <tr class="text-base">
+                <td colspan="2" class="text-right font-semibold">
+                  {{ 'proposals.total' | translate }}
+                </td>
+                <td colspan="2" class="text-primary text-right font-semibold" data-total="total">
+                  {{ fromCents(totals().total) | eur }}
+                </td>
+                @if (editable()) {
+                  <td></td>
+                }
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      @if (editable() && items.length < itemsMax) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm text-primary self-start"
+          (click)="addItem()"
+        >
+          <app-icon name="plus" />
+          {{ 'proposals.add_item' | translate }}
+        </button>
+      }
+    </fieldset>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="floating-label">
+        <span>{{ 'proposals.payment_details' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="3"
+          formControlName="payment_details"
+          [attr.maxlength]="textMax"
+          [placeholder]="'proposals.payment_details' | translate"
+        ></textarea>
+      </label>
+      <label class="floating-label">
+        <span>{{ 'proposals.notes' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="3"
+          formControlName="notes"
+          [attr.maxlength]="textMax"
+          [placeholder]="'proposals.notes' | translate"
+        ></textarea>
+      </label>
+    </div>
+
+    <div class="modal-action flex-wrap">
+      @if (proposal()) {
+        <div class="mr-auto flex gap-2">
+          @for (lang of ['it', 'en']; track lang) {
+            <a
+              class="btn btn-outline btn-primary btn-sm"
+              target="_blank"
+              rel="noopener"
+              [href]="pdfUrl($any(lang))"
+            >
+              <app-icon name="pdf" />
+              {{ 'proposals.pdf_' + lang | translate }}
+            </a>
+          }
+        </div>
+      }
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ (editable() ? 'common.cancel' : 'proposals.close') | translate }}
+      </button>
+      @if (editable()) {
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ (proposal() ? 'companies.form.save' : 'proposals.create') | translate }}
+        </button>
+      }
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

@@ -1,0 +1,195 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="user-form-title">
+  <form class="modal-box flex max-w-3xl flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="user-form-title" class="text-secondary text-lg font-semibold">
+      {{ (user() ? 'users.edit' : 'users.new') | translate }}
+    </h2>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label class="floating-label">
+          <span>{{ 'users.username' | translate }}</span>
+          <input
+            id="user-username"
+            class="input w-full"
+            type="text"
+            formControlName="username"
+            maxlength="50"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [class.input-error]="errorField() === 'username'"
+            [attr.aria-invalid]="errorField() === 'username'"
+            [attr.aria-describedby]="
+              errorField() === 'username' ? 'user-username-error' : 'user-username-hint'
+            "
+            [placeholder]="'users.username' | translate"
+          />
+        </label>
+        @if (errorField() === 'username') {
+          <p id="user-username-error" role="alert" class="text-error mt-1 text-sm">
+            {{ 'users.errors.' + error() | translate: { min: passwordMinLength } }}
+          </p>
+        } @else {
+          <p id="user-username-hint" class="text-base-content/70 mt-1 text-xs">
+            {{ (user() ? 'users.username_locked' : 'users.username_hint') | translate }}
+          </p>
+        }
+      </div>
+      <div>
+        <label class="floating-label">
+          <span>{{ 'users.email' | translate }}</span>
+          <input
+            id="user-email"
+            class="input w-full"
+            type="email"
+            formControlName="email"
+            maxlength="150"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [class.input-error]="errorField() === 'email'"
+            [attr.aria-invalid]="errorField() === 'email'"
+            [attr.aria-describedby]="
+              errorField() === 'email' ? 'user-email-error' : 'user-email-hint'
+            "
+            [placeholder]="'users.email' | translate"
+          />
+        </label>
+        @if (errorField() === 'email') {
+          <p id="user-email-error" role="alert" class="text-error mt-1 text-sm">
+            {{ 'users.errors.' + error() | translate: { min: passwordMinLength } }}
+          </p>
+        } @else {
+          <p id="user-email-hint" class="text-base-content/70 mt-1 text-xs">
+            {{ 'users.email_hint' | translate }}
+          </p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label class="floating-label">
+        <span>{{ 'users.role' | translate }}</span>
+        <select id="user-role" class="select w-full" formControlName="role">
+          <option value="user">{{ 'users.roles.user' | translate }}</option>
+          <option value="administrator">{{ 'users.roles.administrator' | translate }}</option>
+        </select>
+      </label>
+      @if (errorField() === 'role') {
+        <p id="user-role-error" role="alert" class="text-error mt-1 text-sm">
+          {{ 'users.errors.' + error() | translate: { min: passwordMinLength } }}
+        </p>
+      } @else if (isSelf()) {
+        <p class="text-base-content/70 mt-1 text-xs">{{ 'users.role_self' | translate }}</p>
+      }
+    </div>
+
+    @if (form.controls.role.value === 'administrator') {
+      <p class="text-base-content/70 text-sm">{{ 'users.administrator_hint' | translate }}</p>
+    } @else {
+      <fieldset class="border-base-300 rounded-box flex flex-col gap-3 border p-4">
+        <legend class="px-1 text-sm font-semibold">{{ 'users.permissions' | translate }}</legend>
+        <p class="text-base-content/70 text-xs">{{ 'users.permissions_hint' | translate }}</p>
+        @for (permission of permissions; track permission.value) {
+          <label class="label cursor-pointer items-start gap-3 whitespace-normal">
+            <input
+              type="checkbox"
+              class="toggle toggle-primary shrink-0"
+              [checked]="hasPerm(permission.value)"
+              (change)="togglePerm(permission.value)"
+            />
+            <span class="text-base-content">{{ permission.label | translate }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    <fieldset class="border-base-300 rounded-box border p-4">
+      <legend class="px-1 text-sm font-semibold">
+        {{ (user() ? 'users.change_password' : 'users.password') | translate }}
+      </legend>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="floating-label">
+            <span>{{ (user() ? 'users.new_password' : 'users.password') | translate }}</span>
+            <input
+              id="user-password"
+              class="input w-full"
+              type="password"
+              formControlName="password"
+              maxlength="255"
+              autocomplete="new-password"
+              autocapitalize="none"
+              spellcheck="false"
+              [class.input-error]="errorField() === 'password'"
+              [attr.aria-invalid]="errorField() === 'password'"
+              [attr.aria-describedby]="
+                errorField() === 'password' ? 'user-password-error' : 'user-password-hint'
+              "
+              [placeholder]="(user() ? 'users.new_password' : 'users.password') | translate"
+            />
+          </label>
+          @if (errorField() === 'password') {
+            <p id="user-password-error" role="alert" class="text-error mt-1 text-sm">
+              {{ 'users.errors.' + error() | translate: { min: passwordMinLength } }}
+            </p>
+          } @else {
+            <p id="user-password-hint" class="text-base-content/70 mt-1 text-xs">
+              {{
+                (user() ? 'users.password_keep' : 'users.password_hint')
+                  | translate: { min: passwordMinLength }
+              }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="floating-label">
+            <span>{{ 'users.password_repeat' | translate }}</span>
+            <input
+              id="user-password2"
+              class="input w-full"
+              type="password"
+              formControlName="password2"
+              maxlength="255"
+              autocomplete="new-password"
+              autocapitalize="none"
+              spellcheck="false"
+              [class.input-error]="errorField() === 'password2'"
+              [attr.aria-invalid]="errorField() === 'password2'"
+              [attr.aria-describedby]="errorField() === 'password2' ? 'user-password2-error' : null"
+              [placeholder]="'users.password_repeat' | translate"
+            />
+          </label>
+          @if (errorField() === 'password2') {
+            <p id="user-password2-error" role="alert" class="text-error mt-1 text-sm">
+              {{ 'users.errors.' + error() | translate: { min: passwordMinLength } }}
+            </p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    @if (error() && !errorField()) {
+      <div role="alert" class="alert alert-error">{{ 'users.errors.generic' | translate }}</div>
+    }
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ (user() ? 'companies.form.save' : 'users.create') | translate }}
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    tabindex="-1"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

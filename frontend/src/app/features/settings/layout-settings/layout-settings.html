@@ -1,0 +1,178 @@
+@if (loadError()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (layout() && colours()) {
+  @let page = layout()!;
+  @let colour = colours()!;
+  <form class="flex max-w-5xl flex-col gap-6" (submit)="save($event)">
+    <fieldset class="border-base-300 rounded-box border p-4">
+      <legend class="px-1 text-sm font-semibold">{{ 'settings.layout.logo' | translate }}</legend>
+      <div class="flex flex-wrap items-center gap-4">
+        @if (page.has_logo) {
+          <img
+            [src]="logoUrl()"
+            [alt]="'settings.layout.logo' | translate"
+            class="border-base-300 rounded-field max-h-20 max-w-48 border bg-white object-contain p-1"
+          />
+        } @else {
+          <span class="text-base-content/70 text-sm">
+            {{ 'settings.layout.no_logo' | translate }}
+          </span>
+        }
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="btn btn-outline btn-primary btn-sm"
+            [disabled]="logoBusy()"
+            (click)="file.click()"
+          >
+            @if (logoBusy()) {
+              <span class="loading loading-spinner loading-xs"></span>
+            } @else {
+              <app-icon name="upload" />
+            }
+            {{ 'settings.layout.upload' | translate }}
+          </button>
+          <input
+            #file
+            type="file"
+            class="hidden"
+            accept="image/png,image/jpeg"
+            (change)="uploadLogo(file)"
+          />
+          @if (page.own_logo) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm text-error"
+              [disabled]="logoBusy()"
+              (click)="logoError.set(null); deletingLogo.set(true)"
+            >
+              <app-icon name="trash" />
+              {{ 'settings.layout.delete_logo' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+      @if (logoError() && !deletingLogo()) {
+        <p role="alert" class="text-error mt-2 text-sm">
+          {{ 'settings.errors.' + logoError() | translate }}
+        </p>
+      }
+      <p class="text-base-content/70 mt-2 text-xs">{{ 'settings.layout.logo_hint' | translate }}</p>
+    </fieldset>
+
+    <fieldset class="border-base-300 rounded-box min-w-0 border p-4">
+      <legend class="px-1 text-sm font-semibold">
+        {{ 'settings.layout.colours' | translate }}
+      </legend>
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="flex flex-col gap-3">
+          @for (area of areas; track area) {
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span class="w-full text-sm font-medium sm:w-40">
+                {{ 'settings.layout.' + area | translate }}
+              </span>
+              @for (part of ['bg', 'fg']; track part) {
+                @let key = area + '_' + part;
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="color"
+                    class="border-base-300 rounded-field h-9 w-12 cursor-pointer border bg-white p-1"
+                    [name]="key"
+                    [value]="$any(colour)[key]"
+                    (input)="setColour(key, $any($event.target).value)"
+                  />
+                  <span class="sr-only">{{ 'settings.layout.' + area | translate }}: </span>
+                  {{ 'settings.layout.' + part | translate }}
+                </label>
+              }
+            </div>
+          }
+          <button type="button" class="btn btn-ghost btn-sm w-fit" (click)="resetColours()">
+            <app-icon name="reopen" />
+            {{ 'settings.layout.reset' | translate }}
+          </button>
+        </div>
+
+        <div
+          class="border-base-300 rounded-field h-fit overflow-hidden border text-sm"
+          aria-hidden="true"
+        >
+          <p
+            class="px-3 py-2 font-semibold"
+            [style.background-color]="colour.header1_bg"
+            [style.color]="colour.header1_fg"
+          >
+            {{ 'settings.layout.header1' | translate }}
+          </p>
+          <p
+            class="px-3 py-2 font-semibold"
+            [style.background-color]="colour.header2_bg"
+            [style.color]="colour.header2_fg"
+          >
+            {{ 'settings.layout.header2' | translate }}
+          </p>
+          <p
+            class="px-3 py-4"
+            [style.background-color]="colour.items_bg"
+            [style.color]="colour.items_fg"
+          >
+            {{ 'settings.layout.items' | translate }}
+          </p>
+          <p
+            class="px-3 py-2 text-xs break-words whitespace-pre-line"
+            [style.background-color]="colour.footer_bg"
+            [style.color]="colour.footer_fg"
+          >
+            {{ footer() || ('settings.layout.footer' | translate) }}
+          </p>
+        </div>
+      </div>
+    </fieldset>
+
+    <div>
+      <label class="floating-label">
+        <span>{{ 'settings.layout.footer_text' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="3"
+          name="footer_text"
+          maxlength="1000"
+          [value]="footer()"
+          (input)="setFooter($any($event.target).value)"
+          [placeholder]="'settings.layout.footer_text' | translate"
+        ></textarea>
+      </label>
+      <p class="text-base-content/70 mt-1 text-xs">
+        {{ 'settings.layout.footer_hint' | translate }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <app-settings-actions [saving]="saving()" [saved]="saved()" [error]="errorOf('')" />
+      <a class="btn btn-outline btn-primary" [href]="previewUrl" target="_blank" rel="noopener">
+        <app-icon name="pdf" />
+        {{ 'settings.layout.preview' | translate }}
+      </a>
+    </div>
+    <p class="text-base-content/70 -mt-3 text-xs">
+      {{ 'settings.layout.preview_hint' | translate }}
+    </p>
+  </form>
+} @else {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-lg text-primary"></span>
+  </div>
+}
+
+@if (deletingLogo()) {
+  <app-delete-dialog
+    [heading]="'settings.layout.delete_title' | translate"
+    [action]="'settings.layout.delete_logo' | translate"
+    [busy]="logoBusy()"
+    [error]="logoError() ? ('settings.errors.' + logoError() | translate) : null"
+    (confirmed)="deleteLogo()"
+    (cancelled)="deletingLogo.set(false)"
+  >
+    <p>{{ 'settings.layout.delete_confirm' | translate }}</p>
+  </app-delete-dialog>
+}

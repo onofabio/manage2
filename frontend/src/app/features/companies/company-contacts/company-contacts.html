@@ -1,0 +1,160 @@
+<div class="mb-4 flex items-center justify-between gap-3">
+  <h2 class="text-secondary flex items-center gap-2 text-base font-semibold">
+    <app-icon name="contact" class="text-primary" />
+    {{ 'companies.tabs.contacts' | translate }}
+  </h2>
+  @if (context.canEdit()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="editing.set(null)">
+      <app-icon name="plus" />
+      {{ 'companies.contacts.new' | translate }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+} @else if (contacts().length === 0) {
+  <p class="text-base-content/70 py-8 text-center">{{ 'companies.contacts.empty' | translate }}</p>
+} @else {
+  <div class="cards-box">
+    <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+      <table class="table-cards table-fit table-sm table">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col" class="w-[23%]">
+              {{ 'companies.contacts.name' | translate }} /
+              {{ 'companies.fields.contact_role' | translate }}
+            </th>
+            <th scope="col" class="w-[26%]">{{ 'companies.fields.email' | translate }}</th>
+            <th scope="col" class="w-[21%]">
+              {{ 'companies.fields.telephone' | translate }} /
+              {{ 'companies.fields.contact_phone' | translate }}
+            </th>
+            <th scope="col">{{ 'companies.fields.notes' | translate }}</th>
+            <th scope="col" class="w-28">{{ 'companies.tabs.reminders' | translate }}</th>
+            @if (context.company()?.can_delete) {
+              <th scope="col" class="w-14">
+                <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (contact of contacts(); track contact.id) {
+            <tr
+              class="hover:bg-primary/5 border-base-200"
+              [class.cursor-pointer]="context.canEdit()"
+              (click)="context.canEdit() && editing.set(contact)"
+            >
+              <td class="cards-title">
+                @if (context.canEdit()) {
+                  <button
+                    type="button"
+                    class="link link-hover text-primary text-start font-medium"
+                    (click)="$event.stopPropagation(); editing.set(contact)"
+                  >
+                    {{ fullName(contact) || '—' }}
+                  </button>
+                } @else {
+                  <span class="text-primary font-medium">{{ fullName(contact) || '—' }}</span>
+                }
+                @if (contact.key_contact) {
+                  <span class="badge badge-accent badge-sm ml-1 whitespace-nowrap">
+                    {{ 'companies.contacts.key_contact' | translate }}
+                  </span>
+                }
+                @if (contact.opt_out) {
+                  <span class="badge badge-ghost badge-sm ml-1 whitespace-nowrap">opt-out</span>
+                }
+                @if (contact.role) {
+                  <div class="text-base-content/70 text-xs font-normal">{{ contact.role }}</div>
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.email' | translate"
+                [class.cards-skip]="!contact.email"
+              >
+                @if (contact.email) {
+                  <a
+                    class="link link-hover link-primary link-touch"
+                    [href]="'mailto:' + contact.email"
+                    (click)="$event.stopPropagation()"
+                    >{{ contact.email }}</a
+                  >
+                }
+              </td>
+              <td
+                [attr.data-label]="'companies.fields.telephone' | translate"
+                [class.cards-skip]="!contact.phone && !contact.office_phone && !contact.mobile"
+              >
+                <app-contact-phones [contact]="contact" />
+              </td>
+              <td
+                class="truncate"
+                [attr.data-label]="'companies.fields.notes' | translate"
+                [class.cards-skip]="!contact.note"
+                [attr.title]="contact.note || null"
+              >
+                {{ contact.note }}
+              </td>
+              <td [attr.data-label]="'companies.tabs.reminders' | translate">
+                <span
+                  class="badge badge-sm gap-1"
+                  [class]="contact.reminder_count ? 'badge-warning' : 'badge-ghost opacity-60'"
+                  ><app-icon name="reminder" [size]="12" />{{ contact.reminder_count }}</span
+                >
+              </td>
+              @if (context.company()?.can_delete) {
+                <td class="cards-actions text-right">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'contacts.delete' | translate"
+                    [attr.title]="'contacts.delete' | translate"
+                    (click)="$event.stopPropagation(); askDelete(contact)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (editing() !== undefined) {
+  <app-contact-form
+    [companyId]="context.company()!.id"
+    [contact]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as contact) {
+  <app-delete-dialog
+    [heading]="'contacts.delete_title' | translate"
+    [action]="'contacts.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('contacts.delete_error' | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  >
+    <p>{{ 'contacts.delete_confirm' | translate: { name: fullName(contact) || '—' } }}</p>
+    @if (contact.key_contact) {
+      <div class="alert alert-warning">
+        <app-icon name="warning" />
+        <span>{{
+          'contacts.delete_key_contact' | translate: { company: context.company()?.company || '—' }
+        }}</span>
+      </div>
+    }
+  </app-delete-dialog>
+}

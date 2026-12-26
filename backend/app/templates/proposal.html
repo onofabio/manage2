@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<title>{{ t.title }} {{ proposal.id }}</title>
+<style>
+  @page {
+    size: a4 portrait;
+    margin: 15mm 20mm 28mm 20mm;
+    @frame footer {
+      -pdf-frame-content: page-footer;
+      left: 20mm;
+      right: 20mm;
+      bottom: 8mm;
+      height: 16mm;
+    }
+  }
+  body { font-family: Helvetica; font-size: 9.5pt; color: #222222; }
+  h1 { font-size: 16pt; color: {{ colors.header1_bg }}; margin: 0 0 4mm 0; }
+  table { width: 100%; border-collapse: collapse; }
+  .box th, .box td { border: 0.5pt solid {{ colors.header1_bg }}; padding: 3pt 4pt; vertical-align: top; }
+  .box th { background-color: {{ colors.header2_bg }}; color: {{ colors.header2_fg }}; text-align: left; font-size: 8.5pt; }
+  .box th.header { background-color: {{ colors.header1_bg }}; color: {{ colors.header1_fg }}; font-size: 10pt; }
+  .box td { background-color: {{ colors.items_bg }}; color: {{ colors.items_fg }}; }
+  .amount { text-align: right; white-space: nowrap; }
+  .discount { font-style: italic; }
+  .total th, .total td { font-size: 10.5pt; font-weight: bold; }
+  .spacer { height: 4mm; }
+  .footer td { background-color: {{ colors.footer_bg }}; color: {{ colors.footer_fg }}; font-size: 7.5pt; padding: 3pt 5pt; vertical-align: middle; }
+  .signature td { vertical-align: top; }
+  .stamp { border: 0.5pt solid #000000; height: 18mm; font-size: 7pt; color: #5e5e5e; padding: 3pt; }
+</style>
+</head>
+<body>
+<div id="page-footer">
+  <table class="footer">
+    <tr>
+      <td style="width: 75%;">{% for line in footer_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+      <td style="width: 25%; text-align: right;">{{ t.page }} <pdf:pagenumber> / <pdf:pagecount></td>
+    </tr>
+  </table>
+</div>
+
+{% if logo %}
+<p style="text-align: center; margin: 0 0 3mm 0;"><img src="{{ logo }}" style="width: {{ logo_size[0] }}mm; height: {{ logo_size[1] }}mm;"></p>
+{% endif %}
+
+<h1>{{ t.title }}</h1>
+
+<table>
+  <tr>
+    <td style="width: 58%; padding-right: 4mm; vertical-align: top;">
+      <table class="box">
+        <tr><th class="header" colspan="4">{{ t.customer }}</th></tr>
+        <tr><th style="width: 30%;">{{ t.company }}</th><td colspan="3">{{ company.company }}</td></tr>
+        <tr><th>{{ t.address }}</th><td colspan="3">{{ company.address }}</td></tr>
+        <tr>
+          <th>{{ t.zip }}</th><td style="width: 16%;">{{ company.zip }}</td>
+          <th style="width: 14%;">{{ t.city }}</th>
+          <td>{{ company.city }}{% if company.province %} ({{ company.province }}){% endif %}</td>
+        </tr>
+        <tr><th>{{ t.vat_cf }}</th><td colspan="3">{{ company.vat }}{% if company.vat and company.cf %} / {% endif %}{{ company.cf }}</td></tr>
+        <tr><th>{{ t.telephone }}</th><td colspan="3">{{ company.telephone }}</td></tr>
+        <tr><th>{{ t.contact }}</th><td colspan="3">{{ company.contact }}</td></tr>
+      </table>
+    </td>
+    <td style="width: 42%; vertical-align: top;">
+      <table class="box">
+        <tr><th class="header" colspan="2">{{ t.order }}</th></tr>
+        <tr><th style="width: 40%;">{{ t.date }}</th><td>{{ insert_date }}</td></tr>
+        <tr><th>{{ t.number }}</th><td>{{ proposal.id }}</td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+{% if proposal.description %}
+<div class="spacer"></div>
+<table class="box">
+  <tr><th class="header">{{ t.description }}</th></tr>
+  <tr><td>{% for line in proposal.description.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+</table>
+{% endif %}
+
+<div class="spacer"></div>
+<table class="box" repeat="1">
+  <tr><th class="header" colspan="3">{{ t.details }}</th></tr>
+  <tr>
+    <th style="width: 20%;">{{ t.code }}</th>
+    <th style="width: 58%;">{{ t.item }}</th>
+    <th style="width: 22%; text-align: right;">{{ t.amount }}</th>
+  </tr>
+  {% for item in proposal.items %}
+  <tr>
+    <td>{{ item.code }}</td>
+    <td>{{ item.description }}</td>
+    <td class="amount">{{ eur(item.amount) }}</td>
+  </tr>
+  {% if item.discount > 0 %}
+  <tr>
+    <td>{{ item.code }}</td>
+    <td class="discount">{{ t.discount }}: {{ item.description }}</td>
+    <td class="amount discount">- {{ eur(item.discount) }}</td>
+  </tr>
+  {% endif %}
+  {% endfor %}
+  <tr class="total">
+    <th colspan="2" style="text-align: right;">{{ t.total }} ({{ t.taxes_excluded }})</th>
+    <td class="amount">{{ eur(proposal.total) }}</td>
+  </tr>
+</table>
+
+<div class="spacer"></div>
+<table class="box">
+  <tr><th class="header">{{ t.payment_details }}</th></tr>
+  <tr><td>{% for line in proposal.payment_details.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&nbsp;{% endfor %}</td></tr>
+</table>
+
+<div class="spacer"></div>
+<table class="box">
+  <tr><th class="header">{{ t.notes }}</th></tr>
+  <tr><td>{% for line in proposal.notes.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% else %}&nbsp;{% endfor %}</td></tr>
+</table>
+
+<div class="spacer"></div>
+<table class="signature">
+  <tr>
+    <td style="width: 35%;">{{ t.acceptance_date }}<br><br>____/____/________</td>
+    <td style="width: 15%;"></td>
+    <td style="width: 50%;">
+      {{ t.acknowledgement[0] }}<br>{{ t.acknowledgement[1] }}
+      <table><tr><td class="stamp">{{ t.signature }}</td></tr></table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

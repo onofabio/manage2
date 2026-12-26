@@ -1,0 +1,67 @@
+<form
+  class="border-base-300 rounded-box flex flex-col gap-4 border p-4"
+  [formGroup]="form"
+  (ngSubmit)="save()"
+  (input)="saved.set(false)"
+>
+  <h2 class="text-secondary text-lg font-semibold">
+    {{ 'settings.server.' + kind() | translate }}
+  </h2>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
+    <app-settings-field
+      [control]="form.controls.host"
+      field="host"
+      label="settings.server.host"
+      [error]="errorOf('host')"
+    />
+    <app-settings-field
+      [control]="form.controls.port"
+      field="port"
+      label="settings.server.port"
+      inputmode="numeric"
+      [maxlength]="5"
+      [error]="errorOf('port')"
+    />
+  </div>
+  @if (isPec()) {
+    <p class="text-base-content/70 -mt-2 text-xs">{{ 'settings.server.pec_ssl' | translate }}</p>
+  } @else {
+    <label class="label cursor-pointer gap-3 whitespace-normal">
+      <input type="checkbox" class="toggle toggle-primary shrink-0" formControlName="ssl" />
+      <span class="text-base-content">{{ 'settings.server.ssl' | translate }}</span>
+    </label>
+  }
+
+  <app-settings-field
+    [control]="form.controls.username"
+    field="username"
+    label="settings.server.username"
+    [error]="errorOf('username')"
+  />
+  <app-settings-field
+    [control]="form.controls.password"
+    field="password"
+    type="password"
+    [label]="hasPassword() ? 'settings.server.new_password' : 'settings.server.password'"
+    [hint]="hasPassword() ? 'settings.server.password_keep' : 'settings.server.password_none'"
+    [error]="errorOf('password')"
+  />
+  @if (hasPassword() && !form.controls.password.value) {
+    <label class="label cursor-pointer gap-3 whitespace-normal">
+      <input type="checkbox" class="checkbox checkbox-sm" formControlName="remove_password" />
+      <span class="text-base-content">{{ 'settings.server.remove_password' | translate }}</span>
+    </label>
+  }
+  @if (isPec()) {
+    <app-settings-field
+      [control]="form.controls.from_email"
+      field="from_email"
+      type="email"
+      label="settings.from_email"
+      [error]="errorOf('from_email')"
+    />
+  }
+
+  <app-settings-actions [saving]="saving()" [saved]="saved()" [error]="errorOf('')" />
+</form>

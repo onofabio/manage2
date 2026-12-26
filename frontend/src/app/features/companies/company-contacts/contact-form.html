@@ -1,0 +1,100 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="contact-form-title">
+  <form class="modal-box flex max-w-3xl flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="contact-form-title" class="text-secondary text-lg font-semibold">
+      {{ (contact() ? 'companies.contacts.edit' : 'companies.contacts.new') | translate }}
+      @if (isKeyContact()) {
+        <span class="badge badge-accent badge-sm ml-1 align-middle">
+          {{ 'companies.contacts.key_contact' | translate }}
+        </span>
+      }
+    </h2>
+
+    @if (isKeyContact()) {
+      <p class="text-base-content/70 text-sm">
+        {{ 'companies.contacts.key_contact_hint' | translate }}
+      </p>
+    }
+    @switch (error()) {
+      @case ('invalid') {
+        <div role="alert" class="alert alert-error">{{ 'companies.form.invalid' | translate }}</div>
+      }
+      @case ('mobile') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.contacts.mobile_too_long' | translate }}
+        </div>
+      }
+      @case ('company') {
+        <div role="alert" class="alert alert-error">
+          {{ 'contacts.company_required' | translate }}
+        </div>
+      }
+      @case ('generic') {
+        <div role="alert" class="alert alert-error">
+          {{ 'companies.form.save_error' | translate }}
+        </div>
+      }
+    }
+
+    @if (pickCompany()) {
+      <div>
+        <app-company-picker
+          [(company)]="company"
+          [disabled]="isKeyContact()"
+          [invalid]="error() === 'company'"
+        />
+        @if (isKeyContact()) {
+          <p class="text-base-content/70 mt-1 text-xs">
+            {{ 'contacts.key_contact_company' | translate }}
+          </p>
+        }
+      </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      @for (def of fields; track def.name) {
+        <label class="floating-label" [class.sm:col-span-2]="def.wide">
+          <span>{{ def.label | translate }}</span>
+          <input
+            class="input w-full"
+            [type]="def.type ?? 'text'"
+            [formControl]="control(def.name)"
+            [attr.maxlength]="maxlength(def)"
+            [placeholder]="def.label | translate"
+          />
+        </label>
+      }
+      <label class="floating-label sm:col-span-2">
+        <span>{{ 'companies.fields.notes' | translate }}</span>
+        <textarea
+          class="textarea w-full"
+          rows="3"
+          formControlName="note"
+          maxlength="5000"
+          [placeholder]="'companies.fields.notes' | translate"
+        ></textarea>
+      </label>
+      <label class="label cursor-pointer gap-3 whitespace-normal sm:col-span-2">
+        <input type="checkbox" class="toggle toggle-primary" formControlName="opt_out" />
+        <span class="text-base-content">{{ 'companies.contacts.opt_out' | translate }}</span>
+      </label>
+    </div>
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ (contact() ? 'companies.form.save' : 'companies.contacts.create') | translate }}
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="modal-backdrop"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>
