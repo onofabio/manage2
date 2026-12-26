@@ -57,7 +57,7 @@ ed email: [contracts/reminders-job.md](./contracts/reminders-job.md). Prima di d
 - [X] T019 [P] Creare `deploy/manage2-reminders.service` e `deploy/manage2-reminders.timer`
 - [X] T020 [P] Aggiornare `docs/INSTALLAZIONE.md`: migrazione prima del backend, variabili, spegnimento del job legacy, ritorno indietro
 - [X] T021 [P] Aggiornare la nota sulle operazioni pianificate in `README.md`
-- [ ] T022 Eseguire le verifiche di `specs/001-send-reminders/quickstart.md` fino alla prova `--dry-run`, più `uv run ruff check .`, `ruff format --check .` e `mypy app` in `backend/`
+- [X] T022 Eseguire le verifiche di `specs/001-send-reminders/quickstart.md` fino alla prova `--dry-run`, più `uv run ruff check .`, `ruff format --check .` e `mypy app` in `backend/`
 
 L'attivazione in produzione (quickstart.md) **non è un compito**: si fa solo con il via del product owner.
 
