@@ -22,7 +22,7 @@ manage-2.0/
 ├── backend/         # FastAPI + Pydantic + SQLAlchemy + Alembic → vedi backend/CLAUDE.md
 └── frontend/        # Angular + daisyUI → vedi frontend/CLAUDE.md
 ```
-Database: **MariaDB 10.11**, lo stesso database del legacy. **La prima versione usa le tabelle esistenti così come sono** (SPEC v0.6): nessuna migrazione dei dati, il vecchio e il nuovo applicativo possono lavorare sullo stesso database.
+Database: **MariaDB 10.11**, lo stesso database del legacy. **La prima versione usa le tabelle esistenti**, con una sola aggiunta: la colonna facoltativa `reminders.notifiedAt` (migrazione `0002`). Nessuna migrazione dei dati; il vecchio e il nuovo applicativo possono lavorare sullo stesso database.
 Il backend espone un'API REST (`/api/v1/...`) documentata in OpenAPI. Il frontend la consuma e non accede mai direttamente al database.
 
 ## Il codice legacy (`../crm-php`)
