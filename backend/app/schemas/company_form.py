@@ -96,7 +96,49 @@ class CompanyDeletionSummary(BaseModel):
     attachments: int
 
 
-class CompanyRead(CompanyWrite):
+class CompanyRead(BaseModel):
+    """Stored values as they are (FR-DATA-01b): legacy data may break the rules of
+    CompanyWrite, which apply only on write. Same fields as CompanyWrite."""
+
+    company: str
+    legal_status: str
+    type: str
+    active: bool
+    assigned_users: list[str]
+    referrer: int | None
+    status: str
+    priority: str
+    vat: str
+    cf: str
+    url: str
+    address: str
+    zip: str
+    city: str
+    province: str
+    nation: str
+    telephone: str
+    fax: str
+    email: str
+    pec: str
+    address_operational: str
+    zip_operational: str
+    city_operational: str
+    province_operational: str
+    nation_operational: str
+    telephone_operational: str
+    fax_operational: str
+    email_operational: str
+    pec_operational: str
+    employees: str
+    revenue: str
+    contact_title: str
+    contact_first_name: str
+    contact_last_name: str
+    contact_role: str
+    contact_email: str
+    contact_phone: str
+    notes: str
+
     id: int
     insert_datetime: datetime | None
     last_update_datetime: datetime | None
