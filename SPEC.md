@@ -176,7 +176,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 
 ### 4.3 Regole sui dati
 - **FR-DATA-01** Unicità azienda (controllo sempre attivo, come oggi `COMPANY_DUPLICATION_CHECK`; confronto secondo la collation del DB, quindi senza distinzione maiuscole/minuscole): non si possono avere due aziende con stessa ragione sociale (non vuota) o stessa P.IVA (non vuota).
-- **FR-DATA-01b** Nessun campo azienda obbligatorio (v0.5). Si valida solo il formato dei campi compilati (es. email). Nessun controllo di validità su P.IVA e codice fiscale.
+- **FR-DATA-01b** Nessun campo azienda obbligatorio (v0.5). Si valida solo il formato dei campi compilati (es. email). Nessun controllo di validità su P.IVA e codice fiscale. [v0.24.1] Formati e lunghezze si controllano solo in scrittura: i dati già presenti nel database si leggono così come sono (es. un'email del legacy con un `;` finale) e la scheda si apre; al salvataggio il valore va corretto.
 - **FR-DATA-02** Username utente univoco.
 - **FR-DATA-03** Creare/aggiornare un preventivo imposta l'azienda come `active=1`.
 - **FR-DATA-04** Le date sono inserite in formato `DD/MM/YYYY [HH:mm]`. [v0.6] Nel database restano in ora locale Europe/Rome senza fuso, come nel legacy; le "zero date" (`0000-00-00`) presenti nei dati si leggono come vuote.

@@ -283,3 +283,26 @@ def test_ac_data_07_assignees_are_active_users_and_removed_ones_are_kept(
 
     removed = client.put(url, json=_payload(assigned_users=["admin"]))
     assert removed.json()["assigned_users"] == ["admin"]
+
+
+def test_fr14_legacy_values_that_fail_validation_are_still_readable(
+    client: TestClient, db: Session
+) -> None:
+    """FR-DATA-01b: formats and lengths are checked on write, never on read."""
+    make_user(db, "admin", admin=True)
+    company = make_customer(
+        db,
+        company="Legacy srl",
+        email="info@legacy.example;",
+        contact_email="a@legacy.example; b@legacy.example",
+        notes="è" * 200,
+    )
+    _login(client, "admin")
+
+    response = client.get(f"{URL}/{company.id}")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["email"] == "info@legacy.example;"
+    assert body["contact_email"] == "a@legacy.example; b@legacy.example"
+    assert body["notes"] == "è" * 200
