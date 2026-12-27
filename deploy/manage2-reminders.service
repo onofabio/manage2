@@ -1,0 +1,19 @@
+# /etc/systemd/system/manage2-reminders.service
+[Unit]
+Description=Manage 2.0 - email dei promemoria (FR-63)
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=manage2
+Group=manage2
+WorkingDirectory=/opt/manage2/backend
+# La configurazione è in /opt/manage2/backend/.env, letta dall'applicativo
+ExecStart=/opt/manage2/backend/.venv/bin/python -m app.jobs.reminders
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

@@ -35,12 +35,12 @@ In breve:
 1. Pacchetti, `uv` e utente di sistema `manage2`.
 2. Database: MariaDB 10.11, lo stesso del vecchio CRM, con un utente dedicato.
 3. Compilare il frontend sul computer di sviluppo e copiare tutto sul server.
-4. `.env` di produzione e `alembic stamp 0001` (mai `upgrade head` su un database con dati).
+4. `.env` di produzione, `alembic stamp 0001` e poi `alembic upgrade head` (mai `upgrade head` senza lo `stamp` su un database con dati).
 5. Servizio systemd `manage2-backend`.
 6. Sito Apache e certificato HTTPS con certbot.
 7. Verifica finale, protezione del login con fail2ban, timer del backup.
 
-**Operazioni pianificate:** il backup è pronto. Email dei promemoria e report giornaliero non sono ancora sviluppati: fino ad allora il cron del vecchio CRM deve restare attivo ([dettagli](docs/INSTALLAZIONE.md#operazioni-pianificate)).
+**Operazioni pianificate:** backup ed email dei promemoria sono pronti (i promemoria vanno attivati spegnendo il relativo job del vecchio CRM). Il report giornaliero non è ancora sviluppato: il cron del vecchio CRM deve restare attivo ([dettagli](docs/INSTALLAZIONE.md#operazioni-pianificate)).
 
 ## Verifiche
 ```bash

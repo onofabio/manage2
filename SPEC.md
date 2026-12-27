@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.24 (pagina Impostazioni) · Data: 22/12/2026
+> Stato: v0.25 (invio dei promemoria) · Data: 26/12/2026
 
 ---
 
@@ -24,6 +24,7 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.25:** Le email dei promemoria le invia Manage 2.0 con un job proprio (FR-63, sez. 7). Prima modifica allo schema: colonna facoltativa `reminders.notifiedAt` (MIG-06). La posta del job si configura con variabili d'ambiente.
 - **v0.24:** Pagina *Impostazioni* per gli amministratori (FR-90…FR-96b, FR-98): eliminazioni, nomi del menu, email e PEC, testi di preventivi e fatture, aspetto del PDF, tabelle di dominio.
 - **v0.23:** Ogni utente può cambiare la propria password dalla barra in alto (FR-05). Confermate le regole della pagina Utenti (FR-97).
 - **v0.22:** Pagina *Utenti* per gli amministratori (FR-97): elenco, creazione, modifica, permessi, cambio password ed eliminazione con conferma.
@@ -34,7 +35,7 @@ Confermate dal product owner il 19/12/2026:
 - **v0.18:** Note e Promemoria non hanno voci di menu né pagine proprie: si usano solo dall'azienda (schede *Note* e *Promemoria*, FR-14, e creazione rapida dai contatori dell'elenco aziende, FR-71). Escluse le liste globali di FR-65 e FR-70.
 - **v0.17:** tutte le schermate già sviluppate si usano da smartphone e tablet (NFR-12).
 - **v0.3:** si tengono solo i campi oggi **visibili** nell'interfaccia (vedi 4.2). L'export CSV resta. La libreria **Media è esclusa per ora**. Allegati su azienda restano (oggi visibili).
-- **v0.6:** la prima versione usa **le stesse tabelle del database attuale** (MariaDB 10.11), senza migrazione dei dati: vecchio e nuovo applicativo possono condividere il database. I modelli SQLAlchemy sono ricavati dal dump del 19/12/2026. Lo schema è descritto nell'Appendice B; i vincoli che ne derivano sono marcati **[v0.6]**.
+- **v0.6:** la prima versione usa **le stesse tabelle del database attuale** (MariaDB 10.11), senza migrazione dei dati: vecchio e nuovo applicativo possono condividere il database. [v0.25] Unica aggiunta allo schema: `reminders.notifiedAt`. I modelli SQLAlchemy sono ricavati dal dump del 19/12/2026. Lo schema è descritto nell'Appendice B; i vincoli che ne derivano sono marcati **[v0.6]**.
 - **v0.5:** report giornaliero confermato; dashboard rimandata a una fase successiva; nessun controllo sulla P.IVA; nessun campo obbligatorio per ora.
 - **v0.4:** niente import CSV. Stack tecnologico deciso (sez. 10): Angular + daisyUI per il frontend, FastAPI + Pydantic + SQLAlchemy + Alembic per il backend.
 
@@ -114,7 +115,7 @@ sincronizzazione con FattureInCloud e con form di siti WordPress (Contact Form 7
 
 ## 4. Modello dati
 
-> **[v0.6]** Lo schema è quello del database attuale (Appendice B), usato senza modifiche. I nomi qui sotto sono quelli logici; tabelle e colonne reali sono nell'Appendice B.
+> **[v0.6]** Lo schema è quello del database attuale (Appendice B), usato senza modifiche, salvo `reminders.notifiedAt` [v0.25]. I nomi qui sotto sono quelli logici; tabelle e colonne reali sono nell'Appendice B.
 > I campi multivalore restano stringhe di username separati da virgola (`customer.assignedUser`, `reminders.users`); la loro conversione in relazioni N:M è rimandata a una versione successiva.
 
 ### 4.1 Diagramma (sintesi)
@@ -162,7 +163,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 
 **[ESCLUSO v0.2] Prospective** (opportunità) — `id, idCompany, idService, description, users (multi), creatorUser, detectionDateTime, expirationDateTime, reminderDateTime, status (da prospectiveStatus), value, insert/lastUpdate`
 
-**Reminder** — `id, creatorUser, reminderType, text, users (multi), entityType (CUSTOMER|CONTACT|PROPOSAL), idEntity, dueDateTime, alert (minuti di preavviso), state (aperto/chiuso), insert/lastUpdate`
+**Reminder** — `id, creatorUser, reminderType, text, users (multi), entityType (CUSTOMER|CONTACT|PROPOSAL), idEntity, dueDateTime, alert (minuti di preavviso), state (aperto/chiuso), insert/lastUpdate` [v0.25] `notifiedAt`: data e ora dell'ultimo invio dell'email, vuoto = mai inviato; non si mostra e non si modifica dall'interfaccia.
 **Note** — `id, noteType, text, user, entityType, idEntity, noteDateTime, insert/lastUpdate`
 **Attachment** — `id, user, entityType (CUSTOMER), idEntity, fileName, path, insert/lastUpdate`
 **[ESCLUSO v0.3] Media** — `name, size` (file in `media/files/`)
@@ -266,6 +267,12 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 - **FR-61** Il testo è arricchito con il riferimento all'entità (es. "… - Azienda: X").
 - **FR-62** Alla creazione/modifica, invito calendario (iCalendar METHOD:REQUEST, durata 1 ora, fuso Europe/Rome) agli utenti assegnati.
 - **FR-63** All'orario `dueDateTime - alert`, email di notifica agli assegnati.
+  - [v0.25] Non si notificano i promemoria chiusi né quelli con "nessun avviso" (`alert = -1`). Vale per i promemoria di aziende, contatti e preventivi, creati da entrambi gli applicativi.
+  - [v0.25] Un messaggio in italiano a ogni assegnato esistente e con email valida, con entità collegata, tipo, scadenza `DD/MM/YYYY HH:mm` e testo.
+  - [v0.25] Si invia se `notifiedAt` è vuoto o precede il momento di notifica: una scadenza spostata in avanti genera una nuova email.
+  - [v0.25] Se falliscono tutti i destinatari si ritenta per 24 ore dal momento di notifica, o dall'ultima modifica se successiva; l'abbandono si registra nel log se il job è attivo in quel momento. Se l'invio riesce almeno per uno, o il processo si interrompe durante l'invio, non si ritenta.
+  - [v0.25] Un promemoria salvato dopo il momento di notifica ma prima della scadenza parte subito; salvato dopo la scadenza non parte. Nulla di ciò che era dovuto prima dell'attivazione viene inviato.
+  - [v0.25] Modalità di prova che elenca promemoria e destinatari senza inviare né scrivere. L'invio non scrive nello storico.
 - **FR-64** Chiusura/riapertura del promemoria (toggle `state`).
 - **FR-65** [ESCLUSO v0.18] Lista globale filtrabile per utente, tipo, stato, intervallo date.
 
@@ -284,7 +291,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
   - Testi su una riga: niente `< > " \` né caratteri di controllo, perché il legacy li stampa senza escape; solo caratteri latin1. I corpi delle email sono HTML riscritto dal backend con i soli tag `p, br, strong, em, u, a (http, https, mailto), ul, ol, li`.
   - Storico con `entityType = SETTINGS`: "Updated settings: <sezione>", "Deleted PDF logo", "Added|Updated|Deleted <tabella>: <nome>"; mai i valori delle impostazioni.
   - API `GET /api/v1/settings`; `PUT /api/v1/settings/{general|mail|pec|proposals|invoices|layout}`; `GET|PUT|DELETE /api/v1/settings/layout/logo`; `GET /api/v1/settings/layout/preview?lang=it|en`. Errori 422 `{"code", "field"}`: `invalid_characters`, `invalid_email`, `invalid_host`, `invalid_colour`, `invalid_logo`, `logo_too_big`, `too_long`.
-  - Finché non esiste il servizio email di questo applicativo, FR-90…FR-93 servono solo al legacy; la pagina lo dice.
+  - Finché non esiste il servizio email di questo applicativo, FR-90…FR-93 servono solo al legacy; la pagina lo dice. [v0.25] Anche il job dei promemoria non le usa (sez. 7).
 - **FR-90** SMTP ordinario: host, porta, utente, password, SSL.
 - **FR-91** PEC: host, porta, utente, password, mittente.
 - **FR-92** Preventivi: modalità, mittente (nome, email), oggetto e corpo IT/EN. [v0.24] La modalità (generato / da file) vale solo per il legacy.
@@ -347,7 +354,7 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 | sendDailyReport | 19:00 | Report attività giornaliero |
 
 - [AS-IS] La finestra ±5 min con esecuzione ogni 5 min può produrre **notifiche doppie o perse**.
-- **[v0.6]** Senza nuove colonne: il job gira ogni minuto e invia le notifiche con `dueDateTime - alert` compreso tra l'ultima esecuzione (salvata nella tabella `settings`, es. `REMINDER_LAST_RUN`) e l'istante attuale. Così ogni notifica parte una sola volta. Se il legacy è ancora attivo sullo stesso database, il suo cron va spento per non avere doppi invii.
+- **[v0.25]** Il job dei promemoria gira ogni minuto (timer di sistema) e segna `reminders.notifiedAt` prima di inviare, così ogni notifica parte una sola volta (FR-63). Server di posta, mittente, abilitazione e data di attivazione vengono da variabili d'ambiente, non dalla tabella `settings`. Se il legacy è ancora attivo sullo stesso database, il suo job dei promemoria va spento per non avere doppi invii; il suo report giornaliero resta.
 
 ---
 
@@ -375,13 +382,13 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 ---
 
 ## 9. Migrazione dei dati
-**[v0.6] Nessuna migrazione dei dati nella prima versione.** Il nuovo applicativo lavora sul database attuale.
-- **MIG-01** Lo schema attuale è la baseline Alembic `0001` (`backend/alembic/legacy_schema.sql`, solo struttura). Sul database di produzione si marca come applicata (`alembic stamp 0001`) senza eseguire nulla; Alembic aggiunge solo la sua tabella `alembic_version`.
+**[v0.6] Nessuna migrazione dei dati nella prima versione.** Il nuovo applicativo lavora sul database attuale. [v0.25] C'è una sola migrazione di schema, la `0002`.
+- **MIG-01** Lo schema attuale è la baseline Alembic `0001` (`backend/alembic/legacy_schema.sql`, solo struttura). Sul database di produzione si marca come applicata (`alembic stamp 0001`) senza eseguire nulla; Alembic aggiunge solo la sua tabella `alembic_version`. [v0.25] Dopo lo `stamp`, `alembic upgrade head` applica la `0002`, da eseguire prima di aggiornare il backend.
 - **MIG-02** Le tabelle e le colonne fuori perimetro restano nel database intatte e non vengono lette né scritte dal nuovo applicativo.
 - **MIG-03** Le password esistenti restano valide (stesso formato di hash, vedi NFR-04).
 - **MIG-04** Durante la transizione vecchio e nuovo applicativo possono girare insieme; i job schedulati (promemoria, report) devono essere attivi in uno solo dei due.
 - **MIG-05** I file esistenti (`invoices/`, `upload/`, logo) vanno resi accessibili al nuovo backend nello stesso percorso o copiati nel nuovo storage, mantenendo i nomi registrati nel database.
-- **MIG-06** Qualunque modifica futura allo schema sarà una migrazione Alembic additiva e compatibile con il legacy finché questo resta attivo.
+- **MIG-06** Qualunque modifica futura allo schema sarà una migrazione Alembic additiva e compatibile con il legacy finché questo resta attivo. [v0.25] `0002`: `reminders.notifiedAt DATETIME NULL`, senza riscrivere le righe esistenti.
 
 ---
 
@@ -392,7 +399,7 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 - PDF dei preventivi generati lato backend da template HTML.
 - File (allegati, PDF di preventivi e fatture, logo) salvati fuori dalla webroot e serviti solo tramite API autorizzata.
 - Single-tenant, solo 313 Group.
-- **Database: MariaDB 10.11**, lo stesso server di oggi (il dump è MariaDB, non MySQL). [v0.6] Tabelle esistenti senza modifiche; connessione in `utf8mb4` (le tabelle sono latin1/utf8mb3).
+- **Database: MariaDB 10.11**, lo stesso server di oggi (il dump è MariaDB, non MySQL). [v0.6] Tabelle esistenti senza modifiche, salvo `reminders.notifiedAt` [v0.25]; connessione in `utf8mb4` (le tabelle sono latin1/utf8mb3).
 
 ### 10.1 Stile visivo (v0.8)
 I colori derivano dal logo di 313 Group (`crm-php/images/logo.png`, lo stesso pubblicato sul sito del CRM attuale): tre cerchi in blu, blu notte e azzurro su fondo bianco, scritta bianca.
@@ -522,6 +529,12 @@ Regole:
 - *Given* una fattura caricata e un'azienda con PEC
 - *When* si invia sia a email ordinaria sia a PEC
 - *Then* partono due invii tramite i rispettivi SMTP, ciascuno con il proprio evento di storico; se un invio fallisce, l'esito riporta quale.
+
+**AC-63b** (FR-63) [v0.25]
+- *Given* un promemoria chiuso, uno con "nessun avviso" e uno già notificato
+- *When* il job viene eseguito *Then* non parte nessuna email.
+- *Given* la posta irraggiungibile al momento previsto *When* torna entro 24 ore *Then* ogni assegnato riceve una sola email.
+- *When* si esegue la prova *Then* si vedono promemoria e destinatari, nessuna email parte e `notifiedAt` resta vuoto.
 
 **AC-62/63** (FR-62, FR-63)
 - *Given* un promemoria con scadenza 10:00 e preavviso 30 min assegnato a 2 utenti

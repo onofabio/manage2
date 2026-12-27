@@ -1,6 +1,6 @@
 """Builders for legacy rows: NOT NULL columns without a default are filled with ""."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -80,6 +80,41 @@ def make_reminder(db: Session, customer: Customer) -> Reminder:
         due_datetime=datetime(2026, 2, 1, 9, 0),
         alert=0,
         reminder_type=1,
+    )
+    db.add(reminder)
+    db.flush()
+    return reminder
+
+
+def make_due_reminder(
+    db: Session,
+    entity_id: int,
+    due: datetime,
+    *,
+    users: str = "anna,luca",
+    alert: int = 30,
+    state: int = 0,
+    entity_type: str = ENTITY_CUSTOMER,
+    text: str = "richiamare",
+    last_update: datetime | None = None,
+    notified_at: datetime | None = None,
+    reminder_type: int = 1,
+) -> Reminder:
+    """A reminder as the job reads it (FR-63). `last_update` defaults to two days before due."""
+    saved = last_update or due - timedelta(days=2)
+    reminder = Reminder(
+        creator_user="admin",
+        users=users,
+        id_entity=entity_id,
+        entity_type=entity_type,
+        text=text,
+        due_datetime=due,
+        alert=alert,
+        state=state,
+        reminder_type=reminder_type,
+        insert_datetime=saved,
+        last_update_datetime=saved,
+        notified_at=notified_at,
     )
     db.add(reminder)
     db.flush()

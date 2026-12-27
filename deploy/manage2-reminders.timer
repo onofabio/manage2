@@ -1,0 +1,11 @@
+# /etc/systemd/system/manage2-reminders.timer
+[Unit]
+Description=Manage 2.0 - email dei promemoria ogni minuto
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+# Senza questa riga systemd può ritardare l'avvio fino a un minuto
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -7,7 +7,10 @@ rolled back at the end. Never point it at a database with real data.
 """
 
 import os
+import smtplib
 from collections.abc import Iterator
+from contextlib import contextmanager
+from email.message import EmailMessage
 from pathlib import Path
 
 import pytest
@@ -76,3 +79,34 @@ def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as c:
         yield c
+
+
+class FakeMailServer:
+    """Stands for the SMTP server: no test ever opens a real connection."""
+
+    def __init__(self) -> None:
+        self.sent: list[EmailMessage] = []
+        self.unreachable = False
+        self.rejected: set[str] = set()
+        self.connections = 0
+
+    @contextmanager
+    def connect(self) -> Iterator["FakeMailServer"]:
+        if self.unreachable:
+            raise ConnectionRefusedError("unreachable")
+        self.connections += 1
+        yield self
+
+    def send_message(self, message: EmailMessage) -> None:
+        if message["To"] in self.rejected:
+            raise smtplib.SMTPRecipientsRefused({message["To"]: (550, b"rejected")})
+        self.sent.append(message)
+
+    @property
+    def recipients(self) -> list[str]:
+        return sorted(str(m["To"]) for m in self.sent)
+
+
+@pytest.fixture
+def mail_server() -> FakeMailServer:
+    return FakeMailServer()
