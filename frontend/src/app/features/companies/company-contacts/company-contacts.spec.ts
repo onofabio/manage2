@@ -154,4 +154,19 @@ describe('CompanyContacts', () => {
       'companies.contacts.empty',
     );
   });
+
+  it('FR-32: downloads the vCard even without the right to edit or delete', async () => {
+    const fixture = render({ ...COMPANY, can_edit: false, can_delete: false });
+    http.expectOne('/api/v1/companies/7/contacts').flush([contact({ id: 3, last_name: 'Rossi' })]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const link = el.querySelector<HTMLAnchorElement>('tbody a[download]')!;
+    expect(link.getAttribute('href')).toBe('/api/v1/contacts/3/vcard');
+    el.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-contact-form')).toBeNull();
+  });
 });

@@ -37,6 +37,21 @@ def create_contact(data: ContactWrite, db: DbSession, user: CurrentUser) -> Cont
     return contacts_service.create_contact(db, user, data)
 
 
+@router.get(
+    "/{contact_id}/vcard",
+    response_class=Response,
+    responses={200: {"content": {"text/vcard": {}}}},
+)
+def contact_vcard(contact_id: int, db: DbSession, user: CurrentUser) -> Response:
+    """FR-32: vCard of a contact the user can see (FR-AUTH-01)."""
+    card = contacts_service.export_vcard(db, user, contact_id)
+    return Response(
+        content=card.content,
+        media_type="text/vcard; charset=utf-8",
+        headers={"Content-Disposition": card.content_disposition, "Cache-Control": "no-store"},
+    )
+
+
 @router.put("/{contact_id}")
 def update_contact(
     contact_id: int, data: ContactWrite, db: DbSession, user: CurrentUser

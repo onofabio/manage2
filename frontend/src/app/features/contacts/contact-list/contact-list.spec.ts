@@ -228,6 +228,23 @@ describe('ContactList', () => {
     const [own, other] = [...el.querySelectorAll('tbody tr')];
     expect(own.querySelector('[data-icon=edit]')).not.toBeNull();
     expect(own.querySelector('[data-icon=trash]')).toBeNull();
-    expect(other.querySelector('button')).toBeNull();
+    expect(other.querySelector('.cards-actions button')).toBeNull();
+  });
+
+  it('FR-32: every row downloads its vCard, without opening the form', async () => {
+    const { el, fixture } = await render([
+      ITEM,
+      { ...ITEM, id: 6, can_edit: false, can_delete: false },
+    ]);
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('tbody a[download]')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/api/v1/contacts/5/vcard',
+      '/api/v1/contacts/6/vcard',
+    ]);
+    // jsdom cannot navigate: stop the download itself.
+    el.addEventListener('click', (event) => event.preventDefault());
+    links[0].click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-contact-form')).toBeNull();
   });
 });

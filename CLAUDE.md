@@ -6,6 +6,7 @@ Riscrittura da zero del CRM interno di 313 Group. Il vecchio applicativo PHP è 
 - **`SPEC.md` è la fonte di verità.** Prima di scrivere codice, leggi i requisiti che riguardano il compito (ID `FR-xx`, `NFR-xx`, `AC-xx`).
 - Se un compito richiede un comportamento non descritto nella SPEC, o in contrasto con essa, **aggiorna prima la SPEC** (o chiedi), poi il codice.
 - Non implementare nulla marcato **[ESCLUSO]** o **[DA DECIDERE]** senza una decisione esplicita.
+- **Roadmap:** ogni specifica sviluppata (con o senza Spec Kit) si aggiunge a `ROADMAP.md` come **Fatta**, nella stessa modifica, senza bisogno che venga chiesto; se era tra quelle da sviluppare, si toglie da lì. Una specifica scritta ma non ancora sviluppata non è Fatta.
 - Cita gli ID dei requisiti nei messaggi di commit, nelle PR e nei nomi dei test (es. `test_fr41_proposal_to_order`).
 - Ogni criterio di accettazione (`AC-xx`) deve avere almeno un test automatico.
 
@@ -19,6 +20,7 @@ Riscrittura da zero del CRM interno di 313 Group. Il vecchio applicativo PHP è 
 manage-2.0/
 ├── SPEC.md          # specifica funzionale (fonte di verità)
 ├── CLAUDE.md        # questo file: regole comuni
+├── ROADMAP.md       # specifiche sviluppate e da sviluppare
 ├── backend/         # FastAPI + Pydantic + SQLAlchemy + Alembic → vedi backend/CLAUDE.md
 └── frontend/        # Angular + daisyUI → vedi frontend/CLAUDE.md
 ```

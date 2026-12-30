@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.26 (report giornaliero) · Data: 30/12/2026
+> Stato: v0.27 (vCard del contatto) · Data: 31/12/2026
 
 ---
 
@@ -24,6 +24,7 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.27:** Export vCard del singolo contatto (FR-32).
 - **v0.26:** Il report giornaliero (FR-100) lo invia Manage 2.0 con un job proprio, avviato una volta al giorno e senza scritture nel database (sez. 7).
 - **v0.25:** Le email dei promemoria le invia Manage 2.0 con un job proprio (FR-63, sez. 7). Prima modifica allo schema: colonna facoltativa `reminders.notifiedAt` (MIG-06). La posta del job si configura con variabili d'ambiente.
 - **v0.24:** Pagina *Impostazioni* per gli amministratori (FR-90…FR-96b, FR-98): eliminazioni, nomi del menu, email e PEC, testi di preventivi e fatture, aspetto del PDF, tabelle di dominio.
@@ -242,6 +243,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
   - [v0.21] Il contatto si elimina anche dalla scheda *Contatti* dell'azienda, con le stesse regole e la stessa API.
   - [v0.19] API `POST /api/v1/contacts` (201), `PUT|DELETE /api/v1/contacts/{id}` (404 se non visibile), `GET /api/v1/contacts/company-options?search=`.
 - **FR-32** Export vCard del singolo contatto.
+  - [v0.27] Pulsante "Scarica vCard" su ogni riga della pagina Contatti e della scheda *Contatti* dell'azienda. Basta vedere il contatto (FR-AUTH-01); EXPORT_CSV non serve e l'opt-out non lo impedisce. vCard 3.0 in UTF-8 con titolo, nome, cognome, azienda collegata, ruolo, email, email 2, telefono, cellulare, telefoni d'ufficio, sito web e nota; i campi nascosti non si esportano; i valori vuoti o "-" si omettono. Il file si genera a ogni richiesta e non resta sul server (NFR-05). API `GET /api/v1/contacts/{id}/vcard` (404 se non visibile). Lo scaricamento non scrive nello storico.
 - **FR-33** Export CSV contatti (perm. EXPORT_CSV, **confermato v0.3**) con costruttore di filtri: campi azienda e contatto (assegnato a, ragione sociale, indirizzo, CAP, provincia, città, note azienda, nome, cognome, opt-out; [ESCLUSO v0.3] ATECO, categoria e indirizzo del contatto) e operatori *contiene / uguale / inizia con / finisce con*, con autocompletamento dei valori.
 - **FR-34** [ESCLUSO v0.6] Salvataggio di filtri con nome (richiederebbe la tabella `exportQueries`, che non esiste). I filtri dell'export si impostano a ogni utilizzo.
 - **FR-35** I contatti con opt-out non devono finire negli export marketing. [TO-BE: regola esplicita; oggi è solo un campo filtrabile]
@@ -493,6 +495,12 @@ Regole:
 - *When* lo elimina dalla pagina Contatti e conferma
 - *Then* spariscono il contatto, la nota e il promemoria, i dati del contatto chiave di "Acme" sono vuoti e un nuovo salvataggio di "Acme" non lo ricrea.
 - *And* un utente non amministratore non vede il pulsante e l'API risponde 403.
+
+**AC-32** (FR-32) [v0.27]
+- *Given* un utente che vede il contatto "Ada Rossi" di "Acme" senza poterlo modificare
+- *When* ne scarica la vCard
+- *Then* ottiene un file .vcf con nome, azienda, email e telefoni compilati.
+- *And* per un contatto che non vede l'API risponde 404.
 
 **AC-97** (FR-97) [v0.22]
 - *Given* un amministratore e l'utente "luca", assegnato a un'azienda e unico assegnato di un promemoria aperto

@@ -36,11 +36,9 @@
             </th>
             <th scope="col">{{ 'companies.fields.notes' | translate }}</th>
             <th scope="col" class="w-28">{{ 'companies.tabs.reminders' | translate }}</th>
-            @if (context.company()?.can_delete) {
-              <th scope="col" class="w-14">
-                <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
-              </th>
-            }
+            <th scope="col" class="w-20 pointer-coarse:w-28">
+              <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -108,8 +106,18 @@
                   ><app-icon name="reminder" [size]="12" />{{ contact.reminder_count }}</span
                 >
               </td>
-              @if (context.company()?.can_delete) {
-                <td class="cards-actions text-right">
+              <td class="cards-actions whitespace-nowrap text-right">
+                <a
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  download
+                  [href]="vcardUrl(contact.id)"
+                  [attr.aria-label]="'contacts.vcard' | translate"
+                  [attr.title]="'contacts.vcard' | translate"
+                  (click)="$event.stopPropagation()"
+                >
+                  <app-icon name="vcard" />
+                </a>
+                @if (context.company()?.can_delete) {
                   <button
                     type="button"
                     class="btn btn-ghost btn-xs btn-square text-error"
@@ -119,8 +127,8 @@
                   >
                     <app-icon name="trash" />
                   </button>
-                </td>
-              }
+                }
+              </td>
             </tr>
           }
         </tbody>

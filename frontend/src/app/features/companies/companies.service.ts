@@ -93,6 +93,11 @@ export class CompaniesService {
     return this.http.delete<void>(`${API_BASE}/contacts/${contactId}`);
   }
 
+  /** FR-32: address of the vCard of a contact, downloaded with the session cookie. */
+  contactVcardUrl(contactId: number): string {
+    return `${API_BASE}/contacts/${contactId}/vcard`;
+  }
+
   /** Note types change rarely (admin tables): loaded once per session. */
   private noteTypes$?: Observable<NoteType[]>;
 
