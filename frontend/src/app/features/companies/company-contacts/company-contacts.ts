@@ -57,6 +57,10 @@ export class CompanyContacts {
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal(false);
 
+  protected vcardUrl(contactId: number): string {
+    return this.companies.contactVcardUrl(contactId);
+  }
+
   protected onSaved(saved: CompanyContact): void {
     const list = this.contacts();
     if (list.some((c) => c.id === saved.id)) {

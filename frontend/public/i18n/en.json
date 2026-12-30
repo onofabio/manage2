@@ -170,6 +170,7 @@
     }
   },
   "contacts": {
+    "vcard": "Download vCard",
     "total": "{{count}} contacts",
     "search_placeholder": "Search by name, company, role, email or phone",
     "name": "Last and first name",

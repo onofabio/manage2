@@ -172,11 +172,9 @@
                 }
               </th>
             }
-            @if (hasActions()) {
-              <th scope="col" class="w-20 pointer-coarse:w-28">
-                <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
-              </th>
-            }
+            <th scope="col" class="w-28 pointer-coarse:w-36">
+              <span class="sr-only">{{ 'contacts.actions' | translate }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -257,40 +255,45 @@
                   ><app-icon name="reminder" [size]="12" />{{ contact.reminder_count }}</span
                 >
               </td>
-              @if (hasActions()) {
-                <td
-                  class="cards-actions whitespace-nowrap text-right"
-                  [class.cards-skip]="!contact.can_edit"
+              <td class="cards-actions whitespace-nowrap text-right">
+                <a
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  download
+                  [href]="vcardUrl(contact.id)"
+                  [attr.aria-label]="'contacts.vcard' | translate"
+                  [attr.title]="'contacts.vcard' | translate"
+                  (click)="$event.stopPropagation()"
                 >
-                  @if (contact.can_edit) {
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-xs btn-square text-primary"
-                      [attr.aria-label]="'companies.contacts.edit' | translate"
-                      [attr.title]="'companies.contacts.edit' | translate"
-                      (click)="$event.stopPropagation(); edit(contact)"
-                    >
-                      <app-icon name="edit" />
-                    </button>
-                  }
-                  @if (contact.can_delete) {
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-xs btn-square text-error"
-                      [attr.aria-label]="'contacts.delete' | translate"
-                      [attr.title]="'contacts.delete' | translate"
-                      (click)="$event.stopPropagation(); askDelete(contact)"
-                    >
-                      <app-icon name="trash" />
-                    </button>
-                  }
-                </td>
-              }
+                  <app-icon name="vcard" />
+                </a>
+                @if (contact.can_edit) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-primary"
+                    [attr.aria-label]="'companies.contacts.edit' | translate"
+                    [attr.title]="'companies.contacts.edit' | translate"
+                    (click)="$event.stopPropagation(); edit(contact)"
+                  >
+                    <app-icon name="edit" />
+                  </button>
+                }
+                @if (contact.can_delete) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'contacts.delete' | translate"
+                    [attr.title]="'contacts.delete' | translate"
+                    (click)="$event.stopPropagation(); askDelete(contact)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </td>
             </tr>
           } @empty {
             @if (!loading() && !error()) {
               <tr>
-                <td [attr.colspan]="columns.length" class="py-8 text-center">
+                <td [attr.colspan]="columns.length + 1" class="py-8 text-center">
                   {{ 'contacts.empty' | translate }}
                 </td>
               </tr>

@@ -37,6 +37,7 @@ from app.services.company_detail import (
     load_editable,
     save_contact,
 )
+from app.services.vcard import VCard, contact_vcard
 
 HISTORY_CONTACT_DELETED = "Deleted contact"
 
@@ -87,6 +88,12 @@ def _load(db: Session, user: User, contact_id: int) -> tuple[Contact, Customer |
         # FR-AUTH-01: an invisible contact does not exist for the user
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="contact_not_found")
     return found
+
+
+def export_vcard(db: Session, user: User, contact_id: int) -> VCard:
+    """FR-32: whoever sees the contact can download it. Nothing is written."""
+    contact, company = _load(db, user, contact_id)
+    return contact_vcard(contact, company)
 
 
 def _target_company(db: Session, user: User, company_id: int | None) -> Customer | None:

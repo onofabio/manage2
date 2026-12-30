@@ -66,6 +66,7 @@ interface Column {
 })
 export class ContactList {
   private readonly contacts = inject(ContactsService);
+  private readonly companies = inject(CompaniesService);
   private readonly user = inject(AuthService).user();
 
   protected readonly columns: Column[] = [
@@ -109,9 +110,7 @@ export class ContactList {
 
   /** The users of the "assigned to" filter are the same as in the company list. */
   protected readonly options = toSignal(
-    inject(CompaniesService)
-      .filterOptions()
-      .pipe(catchError(() => of(null))),
+    this.companies.filterOptions().pipe(catchError(() => of(null))),
     { initialValue: null },
   );
 
@@ -145,9 +144,6 @@ export class ContactList {
   protected readonly total = computed(() => this.result()?.total ?? 0);
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.total() / this.query().page_size)),
-  );
-  protected readonly hasActions = computed(() =>
-    this.items().some((contact) => contact.can_edit || contact.can_delete),
   );
   protected readonly activeFilterCount = computed(() => {
     const q = this.query();
@@ -187,6 +183,10 @@ export class ContactList {
       .subscribe(() => this.update(this.filtersForm.getRawValue()));
 
     effect(() => saveQuery('contacts', this.user?.username, this.query()));
+  }
+
+  protected vcardUrl(contactId: number): string {
+    return this.companies.contactVcardUrl(contactId);
   }
 
   /** Last name first, as the list is sorted. */

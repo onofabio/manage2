@@ -40,6 +40,7 @@ dati aziendali.
 |---|---|---|---|
 | v0.25 | [Invio automatico dei promemoria](specs/001-send-reminders/spec.md) | FR-63 | Fatta |
 | v0.26 | [Report giornaliero delle attività](specs/002-daily-activity-report/spec.md) | FR-100 | Fatta |
+| v0.27 | [Export vCard del contatto](specs/003-contact-vcard-export/spec.md) | FR-32 | Fatta |
 
 "Fatta" riguarda lo sviluppo. Per FR-63 e FR-100 restano da provare sul server un invio vero e
 l'attivazione dei timer.
@@ -56,6 +57,5 @@ l'attivazione dei timer.
 | Note e promemoria su contatti e preventivi | FR-60, FR-70 |
 | Invito di calendario dei promemoria | FR-62 |
 | Export CSV di aziende e contatti, con gestione dell'opt-out | FR-21, FR-33, FR-35 |
-| Export vCard del contatto | FR-32 |
 
 Le voci escluse o rimandate dal product owner sono in `SPEC.md`.
