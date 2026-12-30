@@ -332,6 +332,23 @@ REMINDER_FROM_EMAIL=<mittente>
 REMINDER_FROM_NAME=Manage 2.0
 ```
 
+**Con un account Gmail o Google Workspace** i valori di posta sono:
+
+```ini
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SSL=false
+SMTP_USERNAME=nome@example.com
+SMTP_PASSWORD=<password per le app, 16 caratteri senza spazi>
+REMINDER_FROM_EMAIL=nome@example.com
+```
+
+- Attiva la [verifica in due passaggi](https://myaccount.google.com/security) sull'account, poi crea una [password per le app](https://myaccount.google.com/apppasswords). La password normale dell'account viene rifiutata.
+- Con `SMTP_SSL=false` la connessione viene comunque cifrata (STARTTLS). In alternativa: porta `465` e `SMTP_SSL=true`.
+- `REMINDER_FROM_EMAIL` deve essere l'account stesso o un suo alias verificato, altrimenti Gmail sostituisce il mittente.
+- Se la pagina delle password per le app non è disponibile su un account Workspace, può dipendere dalle regole dell'amministratore del dominio.
+- Gmail limita il numero di invii giornalieri.
+
 3. Prova senza inviare e controlla l'elenco:
 
 ```bash
