@@ -1,0 +1,12 @@
+# /etc/systemd/system/manage2-daily-report.timer
+# Un solo avvio al giorno: niente Persistent=true, un recupero al riavvio manderebbe il report
+# parziale di un altro giorno
+[Unit]
+Description=Manage 2.0 - report giornaliero alle 19:00
+
+[Timer]
+OnCalendar=*-*-* 19:00:00 Europe/Rome
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -144,6 +144,7 @@ STOPPED=false
 CODE_CHANGED=false
 FRONTEND_CHANGED=false
 TIMER_WAS_ACTIVE=false
+REPORT_TIMER_WAS_ACTIVE=false
 
 sync_backend() { # <origine> <destinazione>: non tocca configurazione, ambiente Python e file caricati
     rsync -rlt --delete --exclude /.env --exclude /.venv --exclude /storage \
@@ -162,6 +163,7 @@ fix_permissions() {
 restart_services() {
     systemctl start "$SERVICE"
     if $TIMER_WAS_ACTIVE; then systemctl start manage2-reminders.timer; fi
+    if $REPORT_TIMER_WAS_ACTIVE; then systemctl start manage2-daily-report.timer; fi
 }
 
 on_exit() {
@@ -196,6 +198,16 @@ if systemctl is-active --quiet manage2-reminders.timer; then
     # Un invio di email in corso va lasciato finire, altrimenti si rischiano doppioni
     for _ in $(seq 60); do
         state="$(systemctl show -p ActiveState --value manage2-reminders.service)"
+        [ "$state" = activating ] || break
+        sleep 2
+    done
+fi
+if systemctl is-active --quiet manage2-daily-report.timer; then
+    REPORT_TIMER_WAS_ACTIVE=true
+    systemctl stop manage2-daily-report.timer
+    # Come sopra: un report in corso va lasciato finire
+    for _ in $(seq 60); do
+        state="$(systemctl show -p ActiveState --value manage2-daily-report.service)"
         [ "$state" = activating ] || break
         sleep 2
     done
@@ -253,6 +265,7 @@ rsync -rlt --delete-after --exclude /.well-known --exclude /.htaccess \
 chmod -R u=rwX,go=rX "$FRONTEND_DIR"
 
 if $TIMER_WAS_ACTIVE; then systemctl start manage2-reminders.timer; fi
+if $REPORT_TIMER_WAS_ACTIVE; then systemctl start manage2-daily-report.timer; fi
 STOPPED=false
 
 step "Aggiornamento completato: versione $VERSION"

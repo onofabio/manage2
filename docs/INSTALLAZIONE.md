@@ -251,7 +251,7 @@ sudo fail2ban-client status manage2-login
 |---|---|---|---|
 | Backup di database e file | ogni notte, 02:30 | pronto | timer qui sotto |
 | Email di avviso dei promemoria (FR-63) | ogni minuto | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
-| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | **da sviluppare** | cron del vecchio CRM |
+| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
 | Rinnovo del certificato HTTPS | automatico | gestito da certbot | niente da fare |
 
 L'invito di calendario (FR-62) non è un'operazione pianificata: parte quando si salva il promemoria. Nel nuovo CRM non è ancora sviluppato.
@@ -378,7 +378,35 @@ sudo systemctl enable --now manage2-reminders.timer
 
 ### Report giornaliero
 
-Non è ancora sviluppato in Manage 2.0: lo spedisce il cron del vecchio CRM, da lasciare attivo.
+Alle 19:00 un timer systemd lancia **una volta** `python -m app.jobs.daily_report`, che invia le attività di oggi agli indirizzi salvati in Impostazioni. Non scrive nel database. Finché non lo attivi, il report lo spedisce il cron del vecchio CRM.
+
+1. Controlla l'ora del database: `SELECT NOW();` deve dare l'ora di Roma, altrimenti le attività vicine a mezzanotte finiscono nel giorno sbagliato.
+2. In Impostazioni inserisci tutti i destinatari, compresi quelli oggi scritti nel vecchio CRM.
+3. La posta è quella dei promemoria (`SMTP_*` e `REMINDER_FROM_*` nel file `.env`). Aggiungi `DAILY_REPORT_ENABLED=true`.
+4. Prova senza inviare e confronta il testo con le attività della giornata:
+
+```bash
+cd /opt/manage2/backend
+sudo -u manage2 .venv/bin/python -m app.jobs.daily_report --dry-run
+```
+
+5. Spegni il solo report del vecchio CRM:
+
+```bash
+sudo mv /percorso/crm-php/cron/dailyReport.inc.php /percorso/crm-php/cron/dailyReport.inc.php.off
+```
+
+6. Attiva il timer: il primo invio è alle 19:00 successive.
+
+```bash
+sudo cp ~/manage2-upload/deploy/manage2-daily-report.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now manage2-daily-report.timer
+```
+
+**Se un invio fallisce** non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-daily-report`. In giornata puoi rilanciarlo con `sudo systemctl start manage2-daily-report`; chi l'aveva già ricevuto lo riceve di nuovo. Se il server è spento alle 19:00, il report di quel giorno non parte.
+
+**Per tornare indietro:** `sudo systemctl disable --now manage2-daily-report.timer` e rinomina di nuovo il file del vecchio CRM in `dailyReport.inc.php`.
 
 ## Aggiornare a una nuova versione
 
