@@ -113,6 +113,13 @@ describe('Settings forms', () => {
     expect(pec.querySelector('[name=host]')?.getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('FR-96b: explains who sends the daily report to these addresses', async () => {
+    const { el } = await render(GeneralSettingsForm);
+
+    const hint = el.querySelector('#report-hint');
+    expect(hint?.textContent?.trim()).toBe('settings.report_hint');
+  });
+
   it('FR-90: a wrong port is reported without calling the API', async () => {
     const { el, type, click } = await render(EmailSettings);
     const mail = el.querySelector('form')!;

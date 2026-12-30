@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.25 (invio dei promemoria) · Data: 26/12/2026
+> Stato: v0.26 (report giornaliero) · Data: 30/12/2026
 
 ---
 
@@ -24,6 +24,7 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.26:** Il report giornaliero (FR-100) lo invia Manage 2.0 con un job proprio, avviato una volta al giorno e senza scritture nel database (sez. 7).
 - **v0.25:** Le email dei promemoria le invia Manage 2.0 con un job proprio (FR-63, sez. 7). Prima modifica allo schema: colonna facoltativa `reminders.notifiedAt` (MIG-06). La posta del job si configura con variabili d'ambiente.
 - **v0.24:** Pagina *Impostazioni* per gli amministratori (FR-90…FR-96b, FR-98): eliminazioni, nomi del menu, email e PEC, testi di preventivi e fatture, aspetto del PDF, tabelle di dominio.
 - **v0.23:** Ogni utente può cambiare la propria password dalla barra in alto (FR-05). Confermate le regole della pagina Utenti (FR-97).
@@ -301,7 +302,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
   - [v0.24] Logo PNG o JPEG (controllato dal contenuto, non dal nome), al massimo 500 KB e 4000 px per lato, ridotto nel PDF a un riquadro di 120 × 18 mm, salvato in `<STORAGE_DIR>/layout/logo/` con un nome generato e scritto nella chiave `LOGO_MANAGE2`. La chiave `LOGO` del legacy non si tocca, perché indica un file nella cartella del legacy; si usa se non c'è un logo caricato qui. L'eliminazione chiede conferma (NFR-16).
 - **FR-95** [ESCLUSO v0.2] KloudyMail: URL, API key, account code, mittente.
 - **FR-96** Etichette personalizzabili delle voci di menu (Aziende, Contatti, Preventivi). [v0.24] Al massimo 30 caratteri; vuota = nome standard. Le vede ogni utente (`menu_labels` in `POST /auth/login` e `GET /auth/me`), anche come titolo degli elenchi Aziende e Contatti.
-- **FR-96b** Destinatari del report giornaliero (lista di email). [v0.24] Chiave `DAILY_REPORT_RECIPIENTS`, separati da virgola, al massimo 20. Non ha effetto finché il report lo invia il legacy, che ha i destinatari nel codice.
+- **FR-96b** Destinatari del report giornaliero (lista di email). [v0.24] Chiave `DAILY_REPORT_RECIPIENTS`, separati da virgola, al massimo 20. [v0.26] Li usa il job del report di Manage 2.0, quando è attivato; il legacy continua ad avere i suoi nel codice.
 - **FR-97** Gestione utenti: CRUD, ruolo, permessi granulari, cambio password con conferma.
   - [v0.22] Pagina `/users`, solo per gli amministratori (gli altri ricevono 403 dall'API e la pagina non si apre). Elenco con nome utente, email, ruolo e permessi; ricerca per nome utente o email, filtro per ruolo, ordinamento per nome utente, email e ruolo, 100 righe per pagina (25/50/100/200); ricerca, filtro e ordinamento persistono per utente nel browser come FR-12. Il proprio account è segnato con "tu".
   - [v0.22] Nome utente: obbligatorio, univoco senza distinzione maiuscole/minuscole (FR-DATA-02), solo lettere senza accenti, numeri e `. _ - @`, al massimo 50 caratteri (finisce nelle liste separate da virgola e in `notes.user` e `history.user`, VARCHAR(50)). Come nel legacy non si cambia più, perché aziende, promemoria, note e storico lo citano come testo. Un nuovo utente con il nome di uno eliminato ne eredita le assegnazioni. Email facoltativa, controllata solo se cambia.
@@ -318,6 +319,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 
 ### 5.10 Report e audit
 - **FR-100** Report giornaliero alle 19:00: per ogni utente, elenco delle azioni del giorno con riferimento leggibile all'entità; "NO ACTIVITIES TODAY" se vuoto; inviato a una lista di destinatari. Confermato v0.5. [TO-BE] destinatari configurabili nelle Impostazioni (oggi scritti nel codice); formato testo come oggi.
+  - [v0.26] Oggetto `Activities daily report`, solo testo, in inglese: sezioni `User: <nome>` in ordine alfabetico, righe `<azione> on <tipo> <riferimento>` dalle 00:00 all'ora di invio. Riferimento: azienda; contatto e azienda; numero del preventivo e azienda; per note e promemoria il record a cui appartengono; se il record non c'è più, il numero. Sono inclusi gli utenti poi eliminati. Un messaggio per destinatario. Stesso server di posta e mittente dei promemoria.
 - **FR-101** Consultazione dello storico per entità.
 - **[RIMANDATO]** Dashboard/statistiche: fuori dalla prima versione, da aggiungere in seguito (v0.5).
 
@@ -355,6 +357,7 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 
 - [AS-IS] La finestra ±5 min con esecuzione ogni 5 min può produrre **notifiche doppie o perse**.
 - **[v0.25]** Il job dei promemoria gira ogni minuto (timer di sistema) e segna `reminders.notifiedAt` prima di inviare, così ogni notifica parte una sola volta (FR-63). Server di posta, mittente, abilitazione e data di attivazione vengono da variabili d'ambiente, non dalla tabella `settings`. Se il legacy è ancora attivo sullo stesso database, il suo job dei promemoria va spento per non avere doppi invii; il suo report giornaliero resta.
+- **[v0.26]** Il job del report giornaliero è avviato dal timer di sistema **una sola volta al giorno, alle 19:00** (ora di Roma), e **non scrive nel database**: non registra l'invio, non fa nuovi tentativi e non recupera un orario saltato; avviato a mano invia di nuovo. Abilitazione e posta vengono da variabili d'ambiente, i destinatari dalle Impostazioni (FR-96b). Quando si attiva, il report del legacy va spento (MIG-04).
 
 ---
 
@@ -395,7 +398,7 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 ## 10. Architettura e stack (deciso v0.4)
 - **Frontend:** Angular (versione stabile corrente) con componenti standalone e signals; UI con **daisyUI** su Tailwind CSS. Dettagli in `frontend/CLAUDE.md`.
 - **Backend:** **FastAPI** con API REST documentata in OpenAPI, **Pydantic** per gli schemi, **SQLAlchemy** 2.x come ORM, **Alembic** per le migrazioni. Dettagli in `backend/CLAUDE.md`.
-- Job schedulati (notifiche promemoria, report giornaliero) eseguiti dal backend con stato persistito (vedi sez. 7).
+- Job schedulati (notifiche promemoria, report giornaliero) eseguiti dal backend (vedi sez. 7). [v0.26] Lo stato persistito vale per i promemoria; il report giornaliero non ne ha.
 - PDF dei preventivi generati lato backend da template HTML.
 - File (allegati, PDF di preventivi e fatture, logo) salvati fuori dalla webroot e serviti solo tramite API autorizzata.
 - Single-tenant, solo 313 Group.

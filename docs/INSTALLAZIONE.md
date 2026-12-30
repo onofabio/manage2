@@ -251,7 +251,7 @@ sudo fail2ban-client status manage2-login
 |---|---|---|---|
 | Backup di database e file | ogni notte, 02:30 | pronto | timer qui sotto |
 | Email di avviso dei promemoria (FR-63) | ogni minuto | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
-| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | **da sviluppare** | cron del vecchio CRM |
+| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
 | Rinnovo del certificato HTTPS | automatico | gestito da certbot | niente da fare |
 
 L'invito di calendario (FR-62) non è un'operazione pianificata: parte quando si salva il promemoria. Nel nuovo CRM non è ancora sviluppato.
@@ -332,6 +332,23 @@ REMINDER_FROM_EMAIL=<mittente>
 REMINDER_FROM_NAME=Manage 2.0
 ```
 
+**Con un account Gmail o Google Workspace** i valori di posta sono:
+
+```ini
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SSL=false
+SMTP_USERNAME=nome@example.com
+SMTP_PASSWORD=<password per le app, 16 caratteri senza spazi>
+REMINDER_FROM_EMAIL=nome@example.com
+```
+
+- Attiva la [verifica in due passaggi](https://myaccount.google.com/security) sull'account, poi crea una [password per le app](https://myaccount.google.com/apppasswords). La password normale dell'account viene rifiutata.
+- Con `SMTP_SSL=false` la connessione viene comunque cifrata (STARTTLS). In alternativa: porta `465` e `SMTP_SSL=true`.
+- `REMINDER_FROM_EMAIL` deve essere l'account stesso o un suo alias verificato, altrimenti Gmail sostituisce il mittente.
+- Se la pagina delle password per le app non è disponibile su un account Workspace, può dipendere dalle regole dell'amministratore del dominio.
+- Gmail limita il numero di invii giornalieri.
+
 3. Prova senza inviare e controlla l'elenco:
 
 ```bash
@@ -361,17 +378,54 @@ sudo systemctl enable --now manage2-reminders.timer
 
 ### Report giornaliero
 
-Non è ancora sviluppato in Manage 2.0: lo spedisce il cron del vecchio CRM, da lasciare attivo.
+Alle 19:00 un timer systemd lancia **una volta** `python -m app.jobs.daily_report`, che invia le attività di oggi agli indirizzi salvati in Impostazioni. Non scrive nel database. Finché non lo attivi, il report lo spedisce il cron del vecchio CRM.
+
+1. Controlla l'ora del database: `SELECT NOW();` deve dare l'ora di Roma, altrimenti le attività vicine a mezzanotte finiscono nel giorno sbagliato.
+2. In Impostazioni inserisci tutti i destinatari, compresi quelli oggi scritti nel vecchio CRM.
+3. La posta è quella dei promemoria (`SMTP_*` e `REMINDER_FROM_*` nel file `.env`). Aggiungi `DAILY_REPORT_ENABLED=true`.
+4. Prova senza inviare e confronta il testo con le attività della giornata:
+
+```bash
+cd /opt/manage2/backend
+sudo -u manage2 .venv/bin/python -m app.jobs.daily_report --dry-run
+```
+
+5. Spegni il solo report del vecchio CRM:
+
+```bash
+sudo mv /percorso/crm-php/cron/dailyReport.inc.php /percorso/crm-php/cron/dailyReport.inc.php.off
+```
+
+6. Attiva il timer: il primo invio è alle 19:00 successive.
+
+```bash
+sudo cp ~/manage2-upload/deploy/manage2-daily-report.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now manage2-daily-report.timer
+```
+
+**Se un invio fallisce** non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-daily-report`. In giornata puoi rilanciarlo con `sudo systemctl start manage2-daily-report`; chi l'aveva già ricevuto lo riceve di nuovo. Se il server è spento alle 19:00, il report di quel giorno non parte.
+
+**Per tornare indietro:** `sudo systemctl disable --now manage2-daily-report.timer` e rinomina di nuovo il file del vecchio CRM in `dailyReport.inc.php`.
 
 ## Aggiornare a una nuova versione
 
-1. Fai un backup: `sudo systemctl start manage2-backup`.
-2. Tieni una copia della versione in uso: `sudo tar czf ~/manage2-precedente.tgz -C / opt/manage2/backend var/www/manage2`. Contiene il file `.env` con le password: conservala con cura e cancellala quando non serve più.
-3. Ripeti il [passo 3](#3-compilare-e-copiare-i-file), senza la copia di `storage`.
-4. Se la versione porta migrazioni nuove: `alembic upgrade head`, con l'utente amministratore del database come al passo 4.
-5. `sudo systemctl restart manage2-backend` e verifica. Chi ha il CRM aperto deve ricaricare la pagina.
+Dal computer di sviluppo, nella cartella `manage-2.0`:
 
-Per tornare indietro: `sudo tar xzf ~/manage2-precedente.tgz -C /` e riavvia il servizio.
+```bash
+deploy/update.sh --check    # solo controlli: non ferma e non modifica l'installazione
+deploy/update.sh            # aggiorna, chiedendo conferma
+```
+
+Lo script è fatto per il server `root@www.officeontop.it`, con backend in `/opt/manage2/backend` e frontend in `/var/www/manage2/html` (cartella diversa da quella usata nei passi di installazione qui sopra). Per un altro server: `SERVER=root@altro deploy/update.sh`; le altre cartelle si cambiano nelle variabili in testa a `deploy/update-server.sh`.
+
+Cosa fa, nell'ordine: compila il frontend, carica i file in `/root/manage2-upload`, controlla il server, chiede conferma, ferma backend e promemoria, salva database, backend e frontend in `/var/backups/manage2/update-<data>`, installa il backend e le dipendenze, esegue `alembic upgrade head`, riavvia, verifica e pubblica il frontend. `.env` e `storage` non vengono toccati. Servizi systemd e sito Apache non vengono sovrascritti: se differiscono da quelli in `deploy/` lo segnala.
+
+**Migrazioni.** Con MariaDB sullo stesso server usano `root` tramite socket, senza password. Altrimenti servono `/etc/manage2/migrate.env` (`chmod 600`, con `MIGRATE_DATABASE_URL='mysql+pymysql://...'` di un utente che possa modificare le tabelle) e `/etc/manage2/backup.cnf`. Se il database non ha ancora la tabella `alembic_version`, lo script si ferma: va prima [segnata la versione dello schema](#segnare-la-versione-dello-schema).
+
+**Se qualcosa fallisce** lo script rimette il codice precedente e riavvia. Il database non viene ripristinato in automatico: MariaDB non annulla le modifiche alle tabelle, e il dump è in `db.sql.gz` nella cartella del backup. Ripristinarlo sovrascrive i dati inseriti dopo il dump, anche dal vecchio CRM, che continua a lavorare durante l'aggiornamento.
+
+I backup degli aggiornamenti contengono `.env` e i dati: sono leggibili solo da `root` e non vengono cancellati in automatico.
 
 ## Problemi comuni
 

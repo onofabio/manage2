@@ -465,7 +465,7 @@
     "menu_hint": "Lascia vuoto per usare il nome standard. Vale anche per il vecchio CRM.",
     "report": "Report giornaliero",
     "report_recipients": "Destinatari, un indirizzo per riga",
-    "report_hint": "Manage 2.0 non invia ancora il report: questi indirizzi serviranno quando lo farà. Quello di oggi lo manda il vecchio CRM ai suoi destinatari, che qui non si cambiano.",
+    "report_hint": "Il report va a questi indirizzi quando il suo job è attivato sul server. Finché non lo è, lo invia il vecchio CRM ai propri destinatari, che qui non si cambiano.",
     "from_name": "Nome del mittente",
     "from_email": "Email del mittente",
     "email_legacy": "Manage 2.0 non invia ancora email: per ora questi dati li usa il vecchio CRM per spedire preventivi e fatture. Le modifiche valgono subito anche lì.",

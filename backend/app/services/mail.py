@@ -71,3 +71,16 @@ def reminder_message(
     )
     message.add_alternative(html, subtype="html")
     return message
+
+
+def report_message(settings: Settings, to: str, subject: str, body: str) -> EmailMessage:
+    """Plain text message with the sender of the reminder emails (FR-100)."""
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = Address(
+        display_name=one_line(settings.reminder_from_name),
+        addr_spec=settings.reminder_from_email,
+    )
+    message["To"] = to
+    message.set_content(body + "\n")
+    return message

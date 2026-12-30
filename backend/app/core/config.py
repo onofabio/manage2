@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     smtp_ssl: bool = False
     reminder_from_email: str = ""
     reminder_from_name: str = "Manage 2.0"
+    # Daily activity report (FR-100), sent by app.jobs.daily_report with the mail settings above.
+    daily_report_enabled: bool = False
 
     @field_validator("reminders_start_at", mode="before")
     @classmethod
