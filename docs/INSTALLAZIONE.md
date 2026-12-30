@@ -382,13 +382,22 @@ Non è ancora sviluppato in Manage 2.0: lo spedisce il cron del vecchio CRM, da 
 
 ## Aggiornare a una nuova versione
 
-1. Fai un backup: `sudo systemctl start manage2-backup`.
-2. Tieni una copia della versione in uso: `sudo tar czf ~/manage2-precedente.tgz -C / opt/manage2/backend var/www/manage2`. Contiene il file `.env` con le password: conservala con cura e cancellala quando non serve più.
-3. Ripeti il [passo 3](#3-compilare-e-copiare-i-file), senza la copia di `storage`.
-4. Se la versione porta migrazioni nuove: `alembic upgrade head`, con l'utente amministratore del database come al passo 4.
-5. `sudo systemctl restart manage2-backend` e verifica. Chi ha il CRM aperto deve ricaricare la pagina.
+Dal computer di sviluppo, nella cartella `manage-2.0`:
 
-Per tornare indietro: `sudo tar xzf ~/manage2-precedente.tgz -C /` e riavvia il servizio.
+```bash
+deploy/update.sh --check    # solo controlli: non ferma e non modifica l'installazione
+deploy/update.sh            # aggiorna, chiedendo conferma
+```
+
+Lo script è fatto per il server `root@www.officeontop.it`, con backend in `/opt/manage2/backend` e frontend in `/var/www/manage2/html` (cartella diversa da quella usata nei passi di installazione qui sopra). Per un altro server: `SERVER=root@altro deploy/update.sh`; le altre cartelle si cambiano nelle variabili in testa a `deploy/update-server.sh`.
+
+Cosa fa, nell'ordine: compila il frontend, carica i file in `/root/manage2-upload`, controlla il server, chiede conferma, ferma backend e promemoria, salva database, backend e frontend in `/var/backups/manage2/update-<data>`, installa il backend e le dipendenze, esegue `alembic upgrade head`, riavvia, verifica e pubblica il frontend. `.env` e `storage` non vengono toccati. Servizi systemd e sito Apache non vengono sovrascritti: se differiscono da quelli in `deploy/` lo segnala.
+
+**Migrazioni.** Con MariaDB sullo stesso server usano `root` tramite socket, senza password. Altrimenti servono `/etc/manage2/migrate.env` (`chmod 600`, con `MIGRATE_DATABASE_URL='mysql+pymysql://...'` di un utente che possa modificare le tabelle) e `/etc/manage2/backup.cnf`. Se il database non ha ancora la tabella `alembic_version`, lo script si ferma: va prima [segnata la versione dello schema](#segnare-la-versione-dello-schema).
+
+**Se qualcosa fallisce** lo script rimette il codice precedente e riavvia. Il database non viene ripristinato in automatico: MariaDB non annulla le modifiche alle tabelle, e il dump è in `db.sql.gz` nella cartella del backup. Ripristinarlo sovrascrive i dati inseriti dopo il dump, anche dal vecchio CRM, che continua a lavorare durante l'aggiornamento.
+
+I backup degli aggiornamenti contengono `.env` e i dati: sono leggibili solo da `root` e non vengono cancellati in automatico.
 
 ## Problemi comuni
 
