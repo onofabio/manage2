@@ -166,7 +166,8 @@
       "orders_warning": "Proposals already ordered or invoiced: {{count}}.",
       "error_load": "Could not check what is linked to the company. Close and try again.",
       "error_delete": "Could not delete. Please try again.",
-      "deleted": "Company deleted: {{company}}"
+      "deleted": "Company deleted: {{company}}",
+      "invites": "For reminders not yet due, the assignees get a cancellation of the calendar invite."
     }
   },
   "contacts": {
@@ -276,7 +277,9 @@
       "Email": "Email",
       "Offer": "Offer",
       "Other": "Other"
-    }
+    },
+    "ics": "Add to calendar (.ics)",
+    "delete_invite": "Assignees who received the invite get a cancellation of the appointment."
   },
   "proposals": {
     "new": "New proposal",

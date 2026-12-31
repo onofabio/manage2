@@ -166,7 +166,8 @@
       "orders_warning": "Tra i preventivi ce ne sono già ordinati o fatturati: {{count}}.",
       "error_load": "Impossibile verificare cosa è collegato all'azienda. Chiudi e riprova.",
       "error_delete": "Eliminazione non riuscita. Riprova.",
-      "deleted": "Azienda eliminata: {{company}}"
+      "deleted": "Azienda eliminata: {{company}}",
+      "invites": "Per i promemoria non ancora scaduti, gli assegnati ricevono l'annullamento dell'invito di calendario."
     }
   },
   "contacts": {
@@ -276,7 +277,9 @@
       "Email": "Email",
       "Offer": "Offerta",
       "Other": "Altro"
-    }
+    },
+    "ics": "Aggiungi al calendario (.ics)",
+    "delete_invite": "Se avevano ricevuto l'invito, gli assegnati ricevono l'annullamento dell'appuntamento."
   },
   "proposals": {
     "new": "Nuovo preventivo",

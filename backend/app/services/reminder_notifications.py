@@ -19,20 +19,12 @@ from app.models.base import ENTITY_CONTACT, ENTITY_CUSTOMER, ENTITY_PROPOSAL
 from app.models.csv_list import split_csv
 from app.repositories import reminder_notifications as repo
 from app.services import mail
-from app.services.company_reminders import strip_suffix
+from app.services.reminder_text import TYPE_LABELS, strip_suffix
 
 log = logging.getLogger(__name__)
 
 RETRY_WINDOW = timedelta(hours=24)
 RUN_EVERY = timedelta(minutes=1)
-# Italian labels of the legacy reminder types, as in the interface.
-TYPE_LABELS = {
-    "Call": "Telefonata",
-    "Meeting": "Incontro",
-    "Email": "Email",
-    "Offer": "Offerta",
-    "Other": "Altro",
-}
 _SEND_ERRORS = (smtplib.SMTPException, OSError)
 
 

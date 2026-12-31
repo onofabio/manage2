@@ -67,6 +67,15 @@ export class CompanyReminders {
     return dueStatus(reminder, localNow());
   }
 
+  protected icsUrl(reminderId: number): string {
+    return this.companies.reminderIcsUrl(this.context.company()!.id, reminderId);
+  }
+
+  /** FR-62: deleting a reminder still to come sends the cancellation of the invite. */
+  protected upcoming(reminder: CompanyReminder): boolean {
+    return (reminder.due_datetime?.slice(0, 16) ?? '') > localNow();
+  }
+
   protected onSaved(saved: CompanyReminder): void {
     const previous = this.reminders().find((r) => r.id === saved.id);
     this.adjustOpenCount(previous, saved);

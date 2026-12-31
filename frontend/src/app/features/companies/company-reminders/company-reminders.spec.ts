@@ -152,4 +152,33 @@ describe('CompanyReminders', () => {
     expect(buttons(noDelete, 'reminders.edit').length).toBe(1);
     expect(buttons(noDelete, 'reminders.delete')).toEqual([]);
   });
+
+  it('FR-62: every row downloads the calendar file, also without edit rights', async () => {
+    const fixture = await render({ ...COMPANY, can_edit: false, can_delete: false }, [
+      reminder({ id: 9 }),
+    ]);
+
+    const link = el(fixture).querySelector<HTMLAnchorElement>('a[download]')!;
+    expect(link.getAttribute('href')).toBe('/api/v1/companies/7/reminders/9/ics');
+    expect(link.getAttribute('aria-label')).toBe('reminders.ics');
+  });
+
+  it('FR-62/NFR-16: the confirmation mentions the cancellation only for upcoming ones', async () => {
+    const fixture = await render(COMPANY, [
+      reminder({ id: 2, due_datetime: '2020-01-01T09:00:00' }),
+      reminder({ id: 1, due_datetime: '2099-01-01T09:00:00' }),
+    ]);
+    const mentions = (index: number) => {
+      buttons(fixture, 'reminders.delete')[index].click();
+      fixture.detectChanges();
+      const dialog = el(fixture).querySelector('[role=alertdialog]')!;
+      const found = dialog.textContent!.includes('reminders.delete_invite');
+      dialog.querySelector<HTMLButtonElement>('.btn-ghost')!.click();
+      fixture.detectChanges();
+      return found;
+    };
+
+    // Listed as the API sorts them: soonest first, so the past one comes first.
+    expect([mentions(0), mentions(1)]).toEqual([false, true]);
+  });
 });

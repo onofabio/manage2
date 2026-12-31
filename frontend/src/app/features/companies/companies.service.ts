@@ -98,6 +98,11 @@ export class CompaniesService {
     return `${API_BASE}/contacts/${contactId}/vcard`;
   }
 
+  /** FR-62: address of the calendar file of a reminder, downloaded with the session cookie. */
+  reminderIcsUrl(companyId: number, reminderId: number): string {
+    return `${API_BASE}/companies/${companyId}/reminders/${reminderId}/ics`;
+  }
+
   /** Note types change rarely (admin tables): loaded once per session. */
   private noteTypes$?: Observable<NoteType[]>;
 

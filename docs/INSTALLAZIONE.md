@@ -252,7 +252,7 @@ sudo fail2ban-client status manage2-login
 | Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | pronto | timer qui sotto |
 | Rinnovo del certificato HTTPS | automatico | gestito da certbot | niente da fare |
 
-L'invito di calendario (FR-62) non è un'operazione pianificata: parte quando si salva il promemoria. Nel nuovo CRM non è ancora sviluppato.
+L'invito di calendario (FR-62) non è un'operazione pianificata: parte quando si salva il promemoria (vedi [Inviti di calendario](#inviti-di-calendario)).
 
 ### Backup (da attivare subito)
 
@@ -380,6 +380,16 @@ sudo systemctl enable --now manage2-daily-report.timer
 **Se un invio fallisce** non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-daily-report`. In giornata puoi rilanciarlo con `sudo systemctl start manage2-daily-report`; chi l'aveva già ricevuto lo riceve di nuovo. Se il server è spento alle 19:00, il report di quel giorno non parte.
 
 **Per fermare l'invio:** `sudo systemctl disable --now manage2-daily-report.timer`.
+
+### Inviti di calendario
+
+Al salvataggio di un promemoria con scadenza futura, ogni assegnato riceve un invito di 30 minuti con il preavviso scelto; l'eliminazione invia l'annullamento. Non serve un timer.
+
+1. La posta è quella dei promemoria (`SMTP_*` e `REMINDER_FROM_*` nel file `.env`). Aggiungi `INVITES_ENABLED=true`.
+2. Riavvia il backend: `sudo systemctl restart manage2-backend`.
+3. Crea un promemoria a te stesso e aggiungilo al calendario dalla mail. Se il mittente è il tuo stesso indirizzo, Gmail può non mostrare il riquadro dell'invito: prova con un altro assegnato.
+
+Il calendario può usare il proprio avviso predefinito invece di quello dell'invito. Se l'invio fallisce il promemoria resta salvato e non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-backend`. Il file `.ics` si scarica dalla scheda *Promemoria* anche senza posta.
 
 ## Aggiornare a una nuova versione
 

@@ -24,6 +24,7 @@ from app.models.user import User
 from app.repositories import company_detail as repo
 from app.repositories import contacts as contacts_repo
 from app.repositories import related as related_repo
+from app.repositories import reminders as reminders_repo
 from app.repositories import users as users_repo
 from app.schemas.company_form import (
     CompanyCounts,
@@ -35,6 +36,7 @@ from app.schemas.company_form import (
 )
 from app.schemas.contact import CompanyContactItem, CompanyContactWrite
 from app.services.assignees import check_assignees
+from app.services.reminder_invites import Invites, snapshot
 
 # Legacy history messages (crm-php classes/Customer.php), read by the daily report.
 HISTORY_ADDED = "Added customer"
@@ -188,13 +190,19 @@ def deletion_summary(db: Session, user: User, company_id: int) -> CompanyDeletio
     return CompanyDeletionSummary(**related_repo.company_totals(db, company.id))
 
 
-def delete_company(db: Session, user: User, company_id: int) -> None:
+def delete_company(db: Session, user: User, company_id: int, invites: Invites) -> None:
     """FR-19 with FR-AUTH-03: physical delete of the company and of everything linked to it, in
     one transaction (FR-DATA-06)."""
     company = _load_deletable(db, user, company_id)
     _history(db, company, user, HISTORY_DELETED + (company.company or f"n. {company.id}"))
+    # FR-62: the invitations of its reminders are cancelled; contacts and proposals have none.
+    events = [
+        snapshot(reminder, company=company.company, type_text=type_text or "")
+        for reminder, type_text in reminders_repo.list_for_entity(db, ENTITY_CUSTOMER, company.id)
+    ]
     related_repo.delete_company(db, company)
     db.commit()
+    invites.deleted(db, events)
 
 
 def form_options(db: Session) -> CompanyFormOptions:

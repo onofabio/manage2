@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # Daily activity report (FR-100), sent by app.jobs.daily_report with the mail settings above.
     daily_report_enabled: bool = False
 
+    # Calendar invitations of the reminders (FR-62), sent on save with the mail settings above.
+    invites_enabled: bool = False
+
     @field_validator("reminders_start_at", mode="before")
     @classmethod
     def _empty_is_none(cls, value: object) -> object:

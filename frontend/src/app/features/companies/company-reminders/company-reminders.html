@@ -34,11 +34,9 @@
             <th scope="col">{{ 'reminders.text' | translate }}</th>
             <th scope="col" class="w-[20%]">{{ 'reminders.users' | translate }}</th>
             <th scope="col" class="w-24">{{ 'reminders.state' | translate }}</th>
-            @if (context.canEdit()) {
-              <th scope="col" class="w-28 pointer-coarse:w-36">
-                <span class="sr-only">{{ 'reminders.actions' | translate }}</span>
-              </th>
-            }
+            <th scope="col" class="w-36 pointer-coarse:w-44">
+              <span class="sr-only">{{ 'reminders.actions' | translate }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -102,8 +100,17 @@
                   {{ (reminder.closed ? 'reminders.closed' : 'reminders.open') | translate }}
                 </span>
               </td>
-              @if (context.canEdit()) {
-                <td class="cards-actions whitespace-nowrap text-right">
+              <td class="cards-actions whitespace-nowrap text-right">
+                <a
+                  class="btn btn-ghost btn-xs btn-square text-primary"
+                  download
+                  [href]="icsUrl(reminder.id)"
+                  [attr.aria-label]="'reminders.ics' | translate"
+                  [attr.title]="'reminders.ics' | translate"
+                >
+                  <app-icon name="calendar" />
+                </a>
+                @if (context.canEdit()) {
                   <button
                     type="button"
                     class="btn btn-ghost btn-xs btn-square text-success"
@@ -138,8 +145,8 @@
                       <app-icon name="trash" />
                     </button>
                   }
-                </td>
-              }
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -175,5 +182,8 @@
     <p class="bg-base-200 rounded-field line-clamp-3 p-3 text-sm whitespace-pre-line">
       {{ reminder.text }}
     </p>
+    @if (upcoming(reminder)) {
+      <p class="text-sm">{{ 'reminders.delete_invite' | translate }}</p>
+    }
   </app-delete-dialog>
 }
