@@ -16,26 +16,25 @@ I file di configurazione pronti sono in [`deploy/`](../deploy). L'indirizzo usat
 | `utente@server` | il tuo accesso SSH (va bene anche `root`) |
 | `<...>` | password e valori da scegliere |
 
-## Prima di iniziare: convivenza con il vecchio CRM
+## Prima di iniziare: il database
 
-Il nuovo applicativo usa le stesse tabelle del vecchio, quindi i due possono lavorare insieme sullo stesso database. **Per ora è la configurazione consigliata**: alcune funzioni esistono solo nel vecchio (allegati, invio di preventivi e fatture, report giornaliero). Le email dei promemoria le può spedire uno solo dei due (vedi [Operazioni pianificate](#operazioni-pianificate)).
+Il vecchio CRM è disattivato. Manage 2.0 usa il suo database, con i dati di produzione. Le funzioni non ancora sviluppate (allegati, invio di preventivi e fatture, export CSV: vedi [`ROADMAP.md`](../ROADMAP.md)) non sono disponibili.
 
 | Situazione | Cosa fare con il database |
 |---|---|
 | Stesso server del vecchio CRM | usare il database esistente: [passo 2](#2-database), caso A |
-| Server nuovo, vecchio CRM ancora in uso | collegarsi al database esistente via rete privata o VPN: caso B. Non lavorare su una copia, perché i dati dei due CRM si separerebbero |
-| Server nuovo, vecchio CRM spento | importare una copia aggiornata: caso C. In questo caso **nessuno spedisce il report** finché non è sviluppato; per i promemoria va attivato il job di Manage 2.0 |
+| Database su un altro server | collegarsi via rete privata o VPN: caso B |
+| Server nuovo | importare una copia aggiornata: caso C |
 
 Prima di toccare il server di produzione fai un backup del database.
 
-### Il caso di 313 Group: Debian 12.4, stesso server del vecchio CRM
+### Il caso di 313 Group: Debian 12.4, stesso server
 
-È il caso A. Il vecchio CRM resta online com'è: il nuovo ha un indirizzo, cartelle e un servizio suoi.
+È il caso A. Manage 2.0 ha un indirizzo, cartelle e un servizio suoi.
 
-- **Indirizzo:** `manage2.313group.it`, separato da quello del vecchio CRM. Nel DNS di `313group.it` va creato un record `A` verso l'IP di questo server (e `AAAA` solo se il server usa IPv6). Il file del sito attuale non si modifica.
+- **Indirizzo:** `manage2.313group.it`, Nel DNS di `313group.it` va creato un record `A` verso l'IP di questo server (e `AAAA` solo se il server usa IPv6). Il file del sito attuale non si modifica.
 - **Database:** si usa quello esistente, senza copie. Il nome è nella configurazione del vecchio CRM, oppure si vede con `sudo mariadb -e "SHOW DATABASES"`. Va scritto al posto di `manage2` in tre punti: `GRANT` (passo 2), `DATABASE_URL` (passo 4) e `DB_NAME` del backup. L'utente del database si chiama comunque `manage2`.
-- **Cron del vecchio CRM:** resta attivo per il report. L'invio dei promemoria passa a Manage 2.0 solo quando lo attivi (vedi [Promemoria](#promemoria-con-manage-20)).
-- **Per tornare indietro:** `sudo a2dissite manage2 && sudo systemctl reload apache2` e `sudo systemctl disable --now manage2-backend`. Il vecchio CRM non se ne accorge; i dati inseriti dal nuovo restano nel database.
+- **Per tornare indietro:** `sudo a2dissite manage2 && sudo systemctl reload apache2` e `sudo systemctl disable --now manage2-backend`. I dati inseriti restano nel database.
 
 Controlli prima di iniziare, che non modificano nulla:
 
@@ -68,7 +67,7 @@ Controlla la versione con `cat /etc/debian_version`:
 
 Se lavori come `root`, i comandi con `sudo` funzionano lo stesso, purché il pacchetto ci sia: `apt install sudo`.
 
-La 12.4 è una versione di dicembre 2023: conviene installare gli aggiornamenti di Debian 12 (`apt update && apt upgrade`), ma in un momento a parte, con un backup fatto e controllando poi il vecchio CRM, perché possono riavviare Apache e MariaDB.
+La 12.4 è una versione di dicembre 2023: conviene installare gli aggiornamenti di Debian 12 (`apt update && apt upgrade`), ma in un momento a parte, con un backup fatto e controllando poi gli altri siti del server, perché possono riavviare Apache e MariaDB.
 
 ```bash
 sudo apt update
@@ -179,7 +178,7 @@ sudo env DATABASE_URL='mysql+pymysql://<utente_admin>:<password>@localhost:3306/
      .venv/bin/alembic stamp 0001
 ```
 
-Poi applica la sola modifica allo schema, che aggiunge la colonna facoltativa `reminders.notifiedAt` (il vecchio CRM la ignora). Va fatto **prima** di avviare il backend, dopo un backup:
+Poi applica le migrazioni: oggi ce n'è una sola, che aggiunge la colonna facoltativa `reminders.notifiedAt`. Va fatto **prima** di avviare il backend, dopo un backup:
 
 ```bash
 sudo env DATABASE_URL='mysql+pymysql://<utente_admin>:<password>@localhost:3306/manage2?charset=utf8mb4' \
@@ -226,7 +225,6 @@ Nel firewall devono essere aperte solo le porte 80 e 443 (e SSH). La 8000 e la 3
 3. Genera il PDF di un preventivo e controlla che ci sia il logo.
 4. `https://manage2.313group.it/api/docs` deve rispondere "Forbidden".
 5. `systemctl is-enabled manage2-backend` deve rispondere `enabled`: così il CRM riparte da solo dopo un riavvio del server.
-6. Controlla che il vecchio CRM funzioni ancora al suo indirizzo.
 
 ## 8. Protezione del login
 
@@ -250,8 +248,8 @@ sudo fail2ban-client status manage2-login
 | Operazione | Quando | Stato in Manage 2.0 | Cosa usare oggi |
 |---|---|---|---|
 | Backup di database e file | ogni notte, 02:30 | pronto | timer qui sotto |
-| Email di avviso dei promemoria (FR-63) | ogni minuto | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
-| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | pronto | cron del vecchio CRM, finché non attivi il timer qui sotto |
+| Email di avviso dei promemoria (FR-63) | ogni minuto | pronto | timer qui sotto |
+| Report giornaliero delle attività (FR-100) | ogni giorno, 19:00 | pronto | timer qui sotto |
 | Rinnovo del certificato HTTPS | automatico | gestito da certbot | niente da fare |
 
 L'invito di calendario (FR-62) non è un'operazione pianificata: parte quando si salva il promemoria. Nel nuovo CRM non è ancora sviluppato.
@@ -290,26 +288,13 @@ sudo mariadb -e "CREATE DATABASE prova_ripristino"
 sudo sh -c 'zcat /var/backups/manage2/db-<data>.sql.gz | mariadb prova_ripristino'
 ```
 
-### Con il cron del vecchio CRM
+### Il cron del vecchio CRM
 
-Il vecchio CRM legge le stesse tabelle, quindi il suo cron avvisa anche per i promemoria creati nel nuovo. Lascialo attivo e controlla che ci sia:
+Il vecchio CRM è disattivato, quindi **promemoria e report partono solo se attivi i due timer qui sotto** (controlla con `systemctl list-timers 'manage2-*'`). Verifica anche che il suo cron non giri più, altrimenti arrivano doppioni:
 
 ```bash
 sudo crontab -l | grep cron.php ; sudo grep -r cron.php /etc/cron* /var/spool/cron 2>/dev/null
 ```
-
-La riga deve girare **ogni minuto**; è lo script a decidere cosa lanciare (promemoria ogni 5 minuti, report alle 19:00):
-
-```cron
-* * * * * php /percorso/crm-php/cron/cron.php > /dev/null 2>&1
-```
-
-Usa l'utente con cui gira già oggi. Condizioni e limiti, ricavati dal codice del vecchio CRM:
-
-- spedisce tramite un server di posta locale sulla porta 25 (es. Postfix): se sposti il cron su un altro server, lì deve esserci (`ss -ltn | grep ':25'`) e il dominio mittente deve autorizzarlo (SPF/DKIM), altrimenti le email finiscono nello spam;
-- lo stesso avviso può arrivare **due o tre volte**, perché ogni 5 minuti cerca in una finestra di 10;
-- avvisa anche per i promemoria già chiusi e per quelli impostati su "nessun avviso";
-- nel report le righe sui promemoria possono indicare l'azienda sbagliata.
 
 ### Promemoria con Manage 2.0
 
@@ -356,13 +341,7 @@ cd /opt/manage2/backend
 sudo -u manage2 .venv/bin/python -m app.jobs.reminders --dry-run
 ```
 
-4. Spegni il solo job dei promemoria del vecchio CRM (il report resta attivo):
-
-```bash
-sudo mv /percorso/crm-php/cron/reminder.inc.php /percorso/crm-php/cron/reminder.inc.php.off
-```
-
-5. Attiva il timer:
+4. Attiva il timer:
 
 ```bash
 sudo cp ~/manage2-upload/deploy/manage2-reminders.{service,timer} /etc/systemd/system/
@@ -370,18 +349,18 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now manage2-reminders.timer
 ```
 
-6. Crea un promemoria assegnato solo a te, a pochi minuti: deve arrivare **una** email entro 2 minuti. Il log è in `journalctl -u manage2-reminders`.
+5. Crea un promemoria assegnato solo a te, a pochi minuti: deve arrivare **una** email entro 2 minuti. Il log è in `journalctl -u manage2-reminders`.
 
-**Per tornare indietro:** `sudo systemctl disable --now manage2-reminders.timer` e rinomina di nuovo il file del vecchio CRM in `reminder.inc.php`.
+**Per fermare l'invio:** `sudo systemctl disable --now manage2-reminders.timer`.
 
 **Limiti:** se l'email riesce solo ad alcuni assegnati, gli altri non la ricevono; nessuno viene avvisato se il job fallisce, quindi controlla il log o `systemctl --failed`.
 
 ### Report giornaliero
 
-Alle 19:00 un timer systemd lancia **una volta** `python -m app.jobs.daily_report`, che invia le attività di oggi agli indirizzi salvati in Impostazioni. Non scrive nel database. Finché non lo attivi, il report lo spedisce il cron del vecchio CRM.
+Alle 19:00 un timer systemd lancia **una volta** `python -m app.jobs.daily_report`, che invia le attività di oggi agli indirizzi salvati in Impostazioni. Non scrive nel database. Finché non lo attivi, il report non parte.
 
 1. Controlla l'ora del database: `SELECT NOW();` deve dare l'ora di Roma, altrimenti le attività vicine a mezzanotte finiscono nel giorno sbagliato.
-2. In Impostazioni inserisci tutti i destinatari, compresi quelli oggi scritti nel vecchio CRM.
+2. In Impostazioni inserisci tutti i destinatari, compresi quelli che erano scritti nel codice del vecchio CRM.
 3. La posta è quella dei promemoria (`SMTP_*` e `REMINDER_FROM_*` nel file `.env`). Aggiungi `DAILY_REPORT_ENABLED=true`.
 4. Prova senza inviare e confronta il testo con le attività della giornata:
 
@@ -390,13 +369,7 @@ cd /opt/manage2/backend
 sudo -u manage2 .venv/bin/python -m app.jobs.daily_report --dry-run
 ```
 
-5. Spegni il solo report del vecchio CRM:
-
-```bash
-sudo mv /percorso/crm-php/cron/dailyReport.inc.php /percorso/crm-php/cron/dailyReport.inc.php.off
-```
-
-6. Attiva il timer: il primo invio è alle 19:00 successive.
+5. Attiva il timer: il primo invio è alle 19:00 successive.
 
 ```bash
 sudo cp ~/manage2-upload/deploy/manage2-daily-report.{service,timer} /etc/systemd/system/
@@ -406,7 +379,7 @@ sudo systemctl enable --now manage2-daily-report.timer
 
 **Se un invio fallisce** non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-daily-report`. In giornata puoi rilanciarlo con `sudo systemctl start manage2-daily-report`; chi l'aveva già ricevuto lo riceve di nuovo. Se il server è spento alle 19:00, il report di quel giorno non parte.
 
-**Per tornare indietro:** `sudo systemctl disable --now manage2-daily-report.timer` e rinomina di nuovo il file del vecchio CRM in `dailyReport.inc.php`.
+**Per fermare l'invio:** `sudo systemctl disable --now manage2-daily-report.timer`.
 
 ## Aggiornare a una nuova versione
 
@@ -423,7 +396,7 @@ Cosa fa, nell'ordine: compila il frontend, carica i file in `/root/manage2-uploa
 
 **Migrazioni.** Con MariaDB sullo stesso server usano `root` tramite socket, senza password. Altrimenti servono `/etc/manage2/migrate.env` (`chmod 600`, con `MIGRATE_DATABASE_URL='mysql+pymysql://...'` di un utente che possa modificare le tabelle) e `/etc/manage2/backup.cnf`. Se il database non ha ancora la tabella `alembic_version`, lo script si ferma: va prima [segnata la versione dello schema](#segnare-la-versione-dello-schema).
 
-**Se qualcosa fallisce** lo script rimette il codice precedente e riavvia. Il database non viene ripristinato in automatico: MariaDB non annulla le modifiche alle tabelle, e il dump è in `db.sql.gz` nella cartella del backup. Ripristinarlo sovrascrive i dati inseriti dopo il dump, anche dal vecchio CRM, che continua a lavorare durante l'aggiornamento.
+**Se qualcosa fallisce** lo script rimette il codice precedente e riavvia. Il database non viene ripristinato in automatico: MariaDB non annulla le modifiche alle tabelle, e il dump è in `db.sql.gz` nella cartella del backup. Ripristinarlo sovrascrive i dati inseriti dopo il dump.
 
 I backup degli aggiornamenti contengono `.env` e i dati: sono leggibili solo da `root` e non vengono cancellati in automatico.
 
