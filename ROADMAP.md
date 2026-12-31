@@ -42,8 +42,9 @@ dati aziendali.
 | v0.26 | [Report giornaliero delle attività](specs/002-daily-activity-report/spec.md) | FR-100 | Fatta |
 | v0.27 | [Export vCard del contatto](specs/003-contact-vcard-export/spec.md) | FR-32 | Fatta |
 | v0.28 | Tabella `settings` usata solo per le impostazioni (regola senza Spec Kit, già rispettata dal codice) | FR-DATA-08 | Fatta |
+| v0.29 | [Invito di calendario dei promemoria](specs/004-reminder-calendar-invite/spec.md) | FR-62 | Fatta |
 
-"Fatta" riguarda lo sviluppo. Per FR-63 e FR-100 restano da provare sul server un invio vero e
+"Fatta" riguarda lo sviluppo. Per FR-62, FR-63 e FR-100 restano da provare sul server un invio vero e
 l'attivazione dei timer.
 
 ## Da sviluppare
@@ -56,7 +57,6 @@ l'attivazione dei timer.
 | Elenco globale dei preventivi (oggi la voce di menu è una pagina vuota) | FR-45 |
 | Storico del preventivo e consultazione dello storico | FR-47, FR-101 |
 | Note e promemoria su contatti e preventivi | FR-60, FR-70 |
-| Invito di calendario dei promemoria | FR-62 |
 | Export CSV di aziende e contatti, con gestione dell'opt-out | FR-21, FR-33, FR-35 |
 
 Le voci escluse o rimandate dal product owner sono in `SPEC.md`.

@@ -1,8 +1,6 @@
 """Company page, "Promemoria" tab: list, create, update, close/reopen and delete the reminders
 of a company (FR-60, FR-61, FR-64)."""
 
-import re
-
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -25,8 +23,11 @@ from app.schemas.reminder import (
     ReminderOptions,
     ReminderTypeOption,
 )
+from app.services import ics
 from app.services.assignees import check_assignees
 from app.services.company_detail import load_editable, load_visible
+from app.services.reminder_invites import Invites, Snapshot, snapshot
+from app.services.reminder_text import COMPANY_SUFFIX, strip_suffix
 
 # Legacy history messages (crm-php classes/Reminder.php), read by the daily report. Same
 # convention as the notes: "Added/Updated reminder" store the id of the REMINDER with the
@@ -35,18 +36,8 @@ HISTORY_REMINDER_ADDED = "Added reminder"
 HISTORY_REMINDER_UPDATED = "Updated reminder"
 HISTORY_REMINDER_DELETED = "Deleted reminder"
 
-# FR-61: the legacy app appends the entity to the text it stores (and sends in the invite).
-COMPANY_SUFFIX = " - Azienda: "
-# Suffix written by the legacy app, in Italian or English, at the end of the stored text.
-_SUFFIX_RE = re.compile(r" - (?:Azienda|Company): [^\r\n]*\Z")
-
 STATE_OPEN = 0
 STATE_CLOSED = 1
-
-
-def strip_suffix(text: str) -> str:
-    """Text as the user wrote it, without the entity reference added on save (FR-61)."""
-    return _SUFFIX_RE.sub("", text)
 
 
 def stored_text(text: str, company: Customer) -> str:
@@ -134,6 +125,18 @@ def _load_reminder(db: Session, company_id: int, reminder_id: int) -> Reminder:
     return reminder
 
 
+def _snapshot(reminder: Reminder, company: Customer, type_text: str) -> Snapshot:
+    return snapshot(reminder, company=company.company, type_text=type_text)
+
+
+def export_ics(db: Session, user: User, company_id: int, reminder_id: int) -> bytes:
+    """FR-62: whoever sees the company can download it. Nothing is written."""
+    company = load_visible(db, user, company_id)
+    reminder = _load_reminder(db, company.id, reminder_id)
+    event = _snapshot(reminder, company, _type_text(db, reminder)).event
+    return ics.calendar(event, "PUBLISH")
+
+
 def list_reminders(db: Session, user: User, company_id: int) -> list[CompanyReminderItem]:
     """Reminders are visible to whoever sees the company (FR-AUTH-01), as the notes."""
     load_visible(db, user, company_id)
@@ -142,7 +145,7 @@ def list_reminders(db: Session, user: User, company_id: int) -> list[CompanyRemi
 
 
 def create_reminder(
-    db: Session, user: User, company_id: int, data: CompanyReminderWrite
+    db: Session, user: User, company_id: int, data: CompanyReminderWrite, invites: Invites
 ) -> CompanyReminderItem:
     company = load_editable(db, user, company_id)
     now = now_local()
@@ -158,18 +161,27 @@ def create_reminder(
     db.flush()
     _history(db, reminder.id, user, HISTORY_REMINDER_ADDED)
     db.commit()
+    invites.saved(db, None, _snapshot(reminder, company, type_text), closed=False)
     return _item(reminder, type_text)
 
 
 def update_reminder(
-    db: Session, user: User, company_id: int, reminder_id: int, data: CompanyReminderWrite
+    db: Session,
+    user: User,
+    company_id: int,
+    reminder_id: int,
+    data: CompanyReminderWrite,
+    invites: Invites,
 ) -> CompanyReminderItem:
     """The creator does not change, as in the legacy app."""
     company = load_editable(db, user, company_id)
     reminder = _load_reminder(db, company.id, reminder_id)
+    before = _snapshot(reminder, company, _type_text(db, reminder))
     type_text = _apply(db, reminder, company, data)
     _history(db, reminder.id, user, HISTORY_REMINDER_UPDATED)
     db.commit()
+    after = _snapshot(reminder, company, type_text)
+    invites.saved(db, before, after, closed=reminder.state != STATE_OPEN)
     return _item(reminder, type_text)
 
 
@@ -186,12 +198,16 @@ def set_state(
     return _item(reminder, _type_text(db, reminder))
 
 
-def delete_reminder(db: Session, user: User, company_id: int, reminder_id: int) -> None:
+def delete_reminder(
+    db: Session, user: User, company_id: int, reminder_id: int, invites: Invites
+) -> None:
     """FR-AUTH-03: physical delete (the legacy schema has no soft delete), logged in history."""
     company = load_visible(db, user, company_id)
     if not can_delete_company_records(user, company):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
     reminder = _load_reminder(db, company.id, reminder_id)
+    item = _snapshot(reminder, company, _type_text(db, reminder))
     db.delete(reminder)
     _history(db, company.id, user, HISTORY_REMINDER_DELETED)
     db.commit()
+    invites.deleted(db, [item])

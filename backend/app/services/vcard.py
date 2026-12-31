@@ -7,10 +7,9 @@ from urllib.parse import quote
 
 from app.models.contact import Contact
 from app.models.customer import Customer
+from app.services.rfc_text import clean, document, escape
 
 FALLBACK_NAME = "Contatto"
-_LINE_OCTETS = 75
-_CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f]")
 _UNSAFE_IN_FILE_NAME = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
 
 
@@ -28,29 +27,8 @@ class VCard:
 
 def _value(value: str | None) -> str:
     """Empty for blank values and for "-", which the legacy app uses for "nothing"."""
-    text = (value or "").replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
-    text = _CONTROL.sub("", text).strip()
+    text = clean(value)
     return "" if text == "-" else text
-
-
-def _escape(text: str) -> str:
-    for char, escaped in (("\\", "\\\\"), (";", "\\;"), (",", "\\,"), ("\n", "\\n")):
-        text = text.replace(char, escaped)
-    return text
-
-
-def _fold(line: str) -> str:
-    """Lines of at most 75 octets (RFC 2425), never cutting a character in two."""
-    parts, current, size = [], "", 0
-    for char in line:
-        octets = len(char.encode("utf-8"))
-        if size + octets > _LINE_OCTETS:
-            parts.append(current)
-            current, size = " ", 1
-        current += char
-        size += octets
-    parts.append(current)
-    return "\r\n".join(parts)
 
 
 def _file_name(contact: Contact) -> tuple[str, str]:
@@ -72,8 +50,8 @@ def contact_vcard(contact: Contact, company: Customer | None) -> VCard:
     lines = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        "N:" + ";".join(_escape(part) for part in (last, first, "", title, "")),
-        "FN:" + _escape(full_name or organisation or email or FALLBACK_NAME),
+        "N:" + ";".join(escape(part) for part in (last, first, "", title, "")),
+        "FN:" + escape(full_name or organisation or email or FALLBACK_NAME),
     ]
     for prop, value in (
         ("ORG", organisation),
@@ -86,14 +64,14 @@ def contact_vcard(contact: Contact, company: Customer | None) -> VCard:
         ("TEL;TYPE=WORK,VOICE", _value(contact.office_phone2)),
     ):
         if value:
-            lines.append(f"{prop}:{_escape(value)}")
+            lines.append(f"{prop}:{escape(value)}")
     # A URI is not escaped like a text, but must stay on its line.
     if website := " ".join(_value(contact.website).split()):
         lines.append(f"URL:{website}")
     if note := _value(contact.note):
-        lines.append(f"NOTE:{_escape(note)}")
+        lines.append(f"NOTE:{escape(note)}")
     lines.append("END:VCARD")
 
-    content = "".join(_fold(line) + "\r\n" for line in lines).encode("utf-8", "replace")
+    content = document(lines)
     filename, ascii_filename = _file_name(contact)
     return VCard(content=content, filename=filename, ascii_filename=ascii_filename)

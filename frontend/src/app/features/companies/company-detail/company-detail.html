@@ -137,6 +137,9 @@
           </li>
         }
       </ul>
+      @if (summary.reminders) {
+        <p class="text-sm">{{ 'companies.delete.invites' | translate }}</p>
+      }
       @if (summary.orders_and_invoices) {
         <div class="alert alert-warning">
           <app-icon name="warning" />

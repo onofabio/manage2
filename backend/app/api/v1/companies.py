@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, Invites
 from app.schemas.common import Page
 from app.schemas.company import CompanyFilterOptions, CompanyListItem, CompanyListParams
 from app.schemas.company_form import (
@@ -75,9 +75,9 @@ def get_deletion_summary(
 
 
 @router.delete("/{company_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_company(company_id: int, db: DbSession, user: CurrentUser) -> Response:
+def delete_company(company_id: int, db: DbSession, user: CurrentUser, invites: Invites) -> Response:
     """FR-19 with FR-AUTH-03 (only administrators when "only admin can delete" is on)."""
-    company_detail.delete_company(db, user, company_id)
+    company_detail.delete_company(db, user, company_id, invites)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -150,10 +150,10 @@ def list_company_reminders(
 
 @router.post("/{company_id}/reminders", status_code=status.HTTP_201_CREATED)
 def create_company_reminder(
-    company_id: int, data: CompanyReminderWrite, db: DbSession, user: CurrentUser
+    company_id: int, data: CompanyReminderWrite, db: DbSession, user: CurrentUser, invites: Invites
 ) -> CompanyReminderItem:
     """FR-60; needs edit rights on the company (FR-AUTH-02)."""
-    return company_reminders.create_reminder(db, user, company_id, data)
+    return company_reminders.create_reminder(db, user, company_id, data, invites)
 
 
 @router.put("/{company_id}/reminders/{reminder_id}")
@@ -163,9 +163,10 @@ def update_company_reminder(
     data: CompanyReminderWrite,
     db: DbSession,
     user: CurrentUser,
+    invites: Invites,
 ) -> CompanyReminderItem:
     """FR-60; 404 when the reminder belongs to another entity."""
-    return company_reminders.update_reminder(db, user, company_id, reminder_id, data)
+    return company_reminders.update_reminder(db, user, company_id, reminder_id, data, invites)
 
 
 @router.put("/{company_id}/reminders/{reminder_id}/state")
@@ -182,11 +183,29 @@ def set_company_reminder_state(
 
 @router.delete("/{company_id}/reminders/{reminder_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_company_reminder(
-    company_id: int, reminder_id: int, db: DbSession, user: CurrentUser
+    company_id: int, reminder_id: int, db: DbSession, user: CurrentUser, invites: Invites
 ) -> Response:
     """FR-60 with FR-AUTH-03 (only administrators when "only admin can delete" is on)."""
-    company_reminders.delete_reminder(db, user, company_id, reminder_id)
+    company_reminders.delete_reminder(db, user, company_id, reminder_id, invites)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{company_id}/reminders/{reminder_id}/ics",
+    response_class=Response,
+    responses={200: {"content": {"text/calendar": {}}}},
+)
+def company_reminder_ics(
+    company_id: int, reminder_id: int, db: DbSession, user: CurrentUser
+) -> Response:
+    """FR-62: calendar file of a reminder of a company the user can see."""
+    content = company_reminders.export_ics(db, user, company_id, reminder_id)
+    disposition = f'attachment; filename="promemoria-{reminder_id}.ics"'
+    return Response(
+        content=content,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": disposition, "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/{company_id}/proposals")
