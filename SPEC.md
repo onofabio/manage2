@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.27 (vCard del contatto) · Data: 31/12/2026
+> Stato: v0.28 (database non più vincolato al legacy) · Data: 31/12/2026
 
 ---
 
@@ -24,6 +24,7 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.28:** Il vecchio CRM è disattivato: lo schema del database si può modificare (MIG-06). La tabella `settings` contiene solo impostazioni (FR-DATA-08).
 - **v0.27:** Export vCard del singolo contatto (FR-32).
 - **v0.26:** Il report giornaliero (FR-100) lo invia Manage 2.0 con un job proprio, avviato una volta al giorno e senza scritture nel database (sez. 7).
 - **v0.25:** Le email dei promemoria le invia Manage 2.0 con un job proprio (FR-63, sez. 7). Prima modifica allo schema: colonna facoltativa `reminders.notifiedAt` (MIG-06). La posta del job si configura con variabili d'ambiente.
@@ -37,7 +38,7 @@ Confermate dal product owner il 19/12/2026:
 - **v0.18:** Note e Promemoria non hanno voci di menu né pagine proprie: si usano solo dall'azienda (schede *Note* e *Promemoria*, FR-14, e creazione rapida dai contatori dell'elenco aziende, FR-71). Escluse le liste globali di FR-65 e FR-70.
 - **v0.17:** tutte le schermate già sviluppate si usano da smartphone e tablet (NFR-12).
 - **v0.3:** si tengono solo i campi oggi **visibili** nell'interfaccia (vedi 4.2). L'export CSV resta. La libreria **Media è esclusa per ora**. Allegati su azienda restano (oggi visibili).
-- **v0.6:** la prima versione usa **le stesse tabelle del database attuale** (MariaDB 10.11), senza migrazione dei dati: vecchio e nuovo applicativo possono condividere il database. [v0.25] Unica aggiunta allo schema: `reminders.notifiedAt`. I modelli SQLAlchemy sono ricavati dal dump del 19/12/2026. Lo schema è descritto nell'Appendice B; i vincoli che ne derivano sono marcati **[v0.6]**.
+- **v0.6:** la prima versione usa **le stesse tabelle del database attuale** (MariaDB 10.11), senza migrazione dei dati: vecchio e nuovo applicativo possono condividere il database. [v0.25] Unica aggiunta allo schema: `reminders.notifiedAt`. I modelli SQLAlchemy sono ricavati dal dump del 19/12/2026. Lo schema è descritto nell'Appendice B; i vincoli che ne derivano sono marcati **[v0.6]**. [v0.28] Superato: vedi MIG-06.
 - **v0.5:** report giornaliero confermato; dashboard rimandata a una fase successiva; nessun controllo sulla P.IVA; nessun campo obbligatorio per ora.
 - **v0.4:** niente import CSV. Stack tecnologico deciso (sez. 10): Angular + daisyUI per il frontend, FastAPI + Pydantic + SQLAlchemy + Alembic per il backend.
 
@@ -117,7 +118,7 @@ sincronizzazione con FattureInCloud e con form di siti WordPress (Contact Form 7
 
 ## 4. Modello dati
 
-> **[v0.6]** Lo schema è quello del database attuale (Appendice B), usato senza modifiche, salvo `reminders.notifiedAt` [v0.25]. I nomi qui sotto sono quelli logici; tabelle e colonne reali sono nell'Appendice B.
+> **[v0.6]** Lo schema è quello del database attuale (Appendice B), usato senza modifiche, salvo `reminders.notifiedAt` [v0.25]. I nomi qui sotto sono quelli logici; tabelle e colonne reali sono nell'Appendice B. [v0.28] Lo schema può cambiare secondo MIG-06.
 > I campi multivalore restano stringhe di username separati da virgola (`customer.assignedUser`, `reminders.users`); la loro conversione in relazioni N:M è rimandata a una versione successiva.
 
 ### 4.1 Diagramma (sintesi)
@@ -184,6 +185,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 - **FR-DATA-04** Le date sono inserite in formato `DD/MM/YYYY [HH:mm]`. [v0.6] Nel database restano in ora locale Europe/Rome senza fuso, come nel legacy; le "zero date" (`0000-00-00`) presenti nei dati si leggono come vuote.
 - **FR-DATA-05** Ogni create/update/delete su Company, Contact, Proposal, Note, Reminder, Attachment genera un HistoryEvent.
 - **FR-DATA-06** [v0.6] Nessuna cancellazione logica (lo schema non ha la colonna). Le cancellazioni sono fisiche: eliminare un'azienda cancella a cascata i preventivi (FK esistente); contatti, note, promemoria e allegati collegati vanno eliminati dal servizio nella stessa transazione, per non lasciare orfani. [Versione successiva] soft delete e FK complete.
+- **FR-DATA-08** [v0.28] La tabella `settings` si usa **solo per le impostazioni**, cioè valori di configurazione scelti da un amministratore. Non vi si scrivono stati tecnici, esiti dei job, contatori, segnaposto o dati di business: se servono, hanno una colonna o una tabella propria, con la sua migrazione (MIG-06).
 - **FR-DATA-07** [v0.16] Campo "Assegnato a" (utenti assegnati dell'azienda, `customer.assignedUser`, e del promemoria, `reminders.users`). La tabella `users` non ha un flag di attivazione: è **attivo** un utente che esiste ancora in `users`; uno username rimasto nelle colonne CSV dopo la cancellazione dell'utente è un **utente rimosso** (nel database di sviluppo sono la maggior parte degli username assegnati).
   - Interfaccia, un solo componente condiviso (`app-user-picker`) in *Dati generali* dell'azienda e nella finestra del promemoria: si vedono **solo gli utenti assegnati**, come chip nell'ordine salvato, ciascuna con la "x" per toglierla; un menu "+ Aggiungi utente" offre gli utenti attivi non ancora assegnati. Gli utenti rimossi restano visibili con chip `warning`, icona di avviso e l'etichetta "utente rimosso", e restano assegnati finché qualcuno non li toglie; non si possono riassegnare. In sola lettura spariscono la "x" e il menu. Senza assegnati compare "Nessun utente assegnato".
   - API: chi salva può **aggiungere** solo utenti attivi; gli username già presenti sul record (anche di utenti rimossi) si possono mantenere. Altrimenti 422 `invalid_users` (aziende e promemoria). Il promemoria deve avere almeno un assegnato attivo (FR-60), perché solo quelli ricevono notifiche; per l'azienda non c'è minimo.
@@ -391,9 +393,9 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 - **MIG-01** Lo schema attuale è la baseline Alembic `0001` (`backend/alembic/legacy_schema.sql`, solo struttura). Sul database di produzione si marca come applicata (`alembic stamp 0001`) senza eseguire nulla; Alembic aggiunge solo la sua tabella `alembic_version`. [v0.25] Dopo lo `stamp`, `alembic upgrade head` applica la `0002`, da eseguire prima di aggiornare il backend.
 - **MIG-02** Le tabelle e le colonne fuori perimetro restano nel database intatte e non vengono lette né scritte dal nuovo applicativo.
 - **MIG-03** Le password esistenti restano valide (stesso formato di hash, vedi NFR-04).
-- **MIG-04** Durante la transizione vecchio e nuovo applicativo possono girare insieme; i job schedulati (promemoria, report) devono essere attivi in uno solo dei due.
+- **MIG-04** Durante la transizione vecchio e nuovo applicativo possono girare insieme; i job schedulati (promemoria, report) devono essere attivi in uno solo dei due. [v0.28] Transizione conclusa: il vecchio applicativo è disattivato, quindi i job girano solo in Manage 2.0.
 - **MIG-05** I file esistenti (`invoices/`, `upload/`, logo) vanno resi accessibili al nuovo backend nello stesso percorso o copiati nel nuovo storage, mantenendo i nomi registrati nel database.
-- **MIG-06** Qualunque modifica futura allo schema sarà una migrazione Alembic additiva e compatibile con il legacy finché questo resta attivo. [v0.25] `0002`: `reminders.notifiedAt DATETIME NULL`, senza riscrivere le righe esistenti.
+- **MIG-06** [v0.28] Lo schema non deve più restare quello del legacy. Ogni modifica si concorda nella SPEC e si fa solo con una migrazione Alembic, che conserva i dati esistenti; se ne elimina, va confermata esplicitamente dal product owner. [v0.25] `0002`: `reminders.notifiedAt DATETIME NULL`, senza riscrivere le righe esistenti.
 
 ---
 
@@ -404,7 +406,7 @@ Un unico cron di sistema esegue `cron/cron.php` ogni minuto, che lancia:
 - PDF dei preventivi generati lato backend da template HTML.
 - File (allegati, PDF di preventivi e fatture, logo) salvati fuori dalla webroot e serviti solo tramite API autorizzata.
 - Single-tenant, solo 313 Group.
-- **Database: MariaDB 10.11**, lo stesso server di oggi (il dump è MariaDB, non MySQL). [v0.6] Tabelle esistenti senza modifiche, salvo `reminders.notifiedAt` [v0.25]; connessione in `utf8mb4` (le tabelle sono latin1/utf8mb3).
+- **Database: MariaDB 10.11**, lo stesso server di oggi (il dump è MariaDB, non MySQL). [v0.28] Tabelle del database attuale, modificabili secondo MIG-06; connessione in `utf8mb4` (le tabelle sono latin1/utf8mb3).
 
 ### 10.1 Stile visivo (v0.8)
 I colori derivano dal logo di 313 Group (`crm-php/images/logo.png`, lo stesso pubblicato sul sito del CRM attuale): tre cerchi in blu, blu notte e azzurro su fondo bianco, scritta bianca.

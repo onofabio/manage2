@@ -18,21 +18,21 @@
 Motivo: è una riscrittura; una sola fonte evita che il vecchio codice o i piani diventino la
 specifica di fatto.
 
-### II. Il database legacy non si tocca
+### II. Il database cambia solo con migrazioni concordate
 
-- Il nuovo applicativo usa le tabelle esistenti così come sono, e MUST poter lavorare sullo stesso
-  database insieme al legacy.
-- Le modifiche allo schema MUST essere concordate nella SPEC, additive, compatibili con il legacy
-  e fatte solo con Alembic. Nella prima versione è ammessa, oltre alla baseline `0001`, la sola
-  migrazione `0002` (colonna facoltativa `reminders.notifiedAt`).
-- Sul database di produzione la baseline si marca con `alembic stamp 0001`; `upgrade head` MUST
-  NOT essere eseguito per crearla.
-- I modelli MUST rispecchiare lo schema (`tests/test_legacy_schema.py` verde): se non coincidono si
-  corregge il modello, non il database.
+- Lo schema non è più vincolato al legacy, che è disattivato. Ogni modifica MUST essere concordata
+  nella SPEC e fatta solo con Alembic.
+- Le migrazioni MUST conservare i dati esistenti; una che ne elimina MUST avere la conferma
+  esplicita del product owner.
+- La tabella `settings` MUST contenere solo impostazioni (FR-DATA-08).
+- Sul database di produzione la baseline `0001` si marca con `alembic stamp 0001`; `upgrade head`
+  MUST NOT essere eseguito per crearla.
+- I modelli MUST rispecchiare lo schema prodotto dalle migrazioni (`tests/test_legacy_schema.py`
+  verde, aggiornato insieme allo schema).
 - Il codice MUST funzionare su MariaDB 10.11 (produzione) e sul MySQL di sviluppo, senza funzioni
   SQL specifiche di uno solo.
 
-Motivo: i due applicativi condividono i dati di produzione e non c'è una migrazione dei dati.
+Motivo: i dati di produzione restano quelli nati nel legacy e non vanno persi.
 
 ### III. Il backend decide
 
@@ -116,4 +116,4 @@ Motivo: i criteri di accettazione sono la prova che la riscrittura rispetta la S
   MINOR se si aggiunge o amplia un principio o una sezione; PATCH per chiarimenti e refusi.
 - Ogni revisione di codice e ogni piano MUST verificare il rispetto della costituzione.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 2.0.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-31
