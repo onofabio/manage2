@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 
@@ -14,6 +14,7 @@ import {
   CompanyListItem,
   CompanyListQuery,
   CompanyAttachment,
+  ExportFormat,
   CompanyNote,
   CompanyNoteData,
   CompanyProposal,
@@ -39,6 +40,25 @@ export class CompaniesService {
       }
     }
     return this.http.get<Page<CompanyListItem>>(`${API_BASE}/companies`, { params });
+  }
+
+  /** FR-21: the filters of the list, without pages. */
+  exportCompanies(
+    query: CompanyListQuery,
+    format: ExportFormat,
+    fields: readonly string[],
+  ): Observable<HttpResponse<Blob>> {
+    const filters = Object.fromEntries(
+      Object.entries(query)
+        .filter(([key]) => key !== 'page' && key !== 'page_size')
+        .map(([key, value]) => [key, String(value).trim()])
+        .filter(([, value]) => value !== ''),
+    );
+    return this.http.post(
+      `${API_BASE}/companies/export`,
+      { ...filters, format, fields },
+      { observe: 'response', responseType: 'blob' },
+    );
   }
 
   filterOptions(): Observable<CompanyFilterOptions> {

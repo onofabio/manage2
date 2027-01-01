@@ -167,6 +167,35 @@
       "error_delete": "Eliminazione non riuscita. Riprova.",
       "deleted": "Azienda eliminata: {{company}}",
       "invites": "Per i promemoria non ancora scaduti, gli assegnati ricevono l'annullamento dell'invito di calendario."
+    },
+    "export": {
+      "open": "Esporta",
+      "title": "Esporta le aziende",
+      "count": "Aziende nel file: {{count}}, secondo la ricerca e i filtri dell'elenco.",
+      "format": "Formato",
+      "formats": {
+        "xlsx": "Excel (.xlsx)",
+        "csv": "CSV"
+      },
+      "columns": "Campi da esportare",
+      "select_all": "Seleziona tutti",
+      "defaults": "Predefiniti",
+      "download": "Scarica",
+      "operational": "sede operativa",
+      "forbidden": "Non hai i permessi per esportare.",
+      "error": "Esportazione non riuscita. Riprova.",
+      "groups": {
+        "company": "Azienda",
+        "channels": "Recapiti",
+        "other": "Altro"
+      },
+      "fields": {
+        "contact_opt_out": "Opt-out contatto",
+        "last_update_datetime": "Ultima modifica",
+        "proposal_count": "Preventivi",
+        "note_count": "Numero di note",
+        "reminder_count": "Promemoria aperti"
+      }
     }
   },
   "contacts": {

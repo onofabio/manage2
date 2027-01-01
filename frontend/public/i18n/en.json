@@ -167,6 +167,35 @@
       "error_delete": "Could not delete. Please try again.",
       "deleted": "Company deleted: {{company}}",
       "invites": "For reminders not yet due, the assignees get a cancellation of the calendar invite."
+    },
+    "export": {
+      "open": "Export",
+      "title": "Export the companies",
+      "count": "Companies in the file: {{count}}, following the search and filters of the list.",
+      "format": "Format",
+      "formats": {
+        "xlsx": "Excel (.xlsx)",
+        "csv": "CSV"
+      },
+      "columns": "Fields to export",
+      "select_all": "Select all",
+      "defaults": "Default",
+      "download": "Download",
+      "operational": "operational office",
+      "forbidden": "You are not allowed to export.",
+      "error": "Export failed. Try again.",
+      "groups": {
+        "company": "Company",
+        "channels": "Contact details",
+        "other": "Other"
+      },
+      "fields": {
+        "contact_opt_out": "Contact opt-out",
+        "last_update_datetime": "Last change",
+        "proposal_count": "Proposals",
+        "note_count": "Number of notes",
+        "reminder_count": "Open reminders"
+      }
     }
   },
   "contacts": {

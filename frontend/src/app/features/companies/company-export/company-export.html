@@ -1,0 +1,91 @@
+<div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="export-title">
+  <div class="modal-box flex max-w-3xl flex-col gap-4">
+    <h2 id="export-title" class="text-secondary flex items-center gap-2 text-lg font-semibold">
+      <app-icon name="download" [size]="20" class="text-primary" />
+      {{ 'companies.export.title' | translate }}
+    </h2>
+    <p class="text-sm">{{ 'companies.export.count' | translate: { count: total() } }}</p>
+
+    @if (error(); as message) {
+      <div role="alert" class="alert alert-error">{{ message | translate }}</div>
+    }
+
+    <fieldset class="flex flex-wrap gap-4">
+      <legend class="mb-1 text-sm font-semibold">
+        {{ 'companies.export.format' | translate }}
+      </legend>
+      @for (option of formats; track option) {
+        <label class="label text-base-content cursor-pointer gap-2">
+          <input
+            type="radio"
+            name="format"
+            class="radio radio-primary radio-sm"
+            [value]="option"
+            [checked]="format() === option"
+            (change)="setFormat(option)"
+          />
+          {{ 'companies.export.formats.' + option | translate }}
+        </label>
+      }
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="grow text-sm font-semibold">{{ 'companies.export.columns' | translate }}</span>
+      <button type="button" class="btn btn-ghost btn-xs" (click)="selectAll()">
+        {{ 'companies.export.select_all' | translate }}
+      </button>
+      <button type="button" class="btn btn-ghost btn-xs" (click)="selectDefaults()">
+        {{ 'companies.export.defaults' | translate }}
+      </button>
+    </div>
+
+    @for (group of groups; track group.label) {
+      <fieldset class="border-base-300 rounded-box border p-3">
+        <legend class="px-1 text-sm font-semibold">{{ group.label | translate }}</legend>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+          @for (field of group.fields; track field) {
+            <label class="label text-base-content cursor-pointer gap-2 whitespace-normal">
+              <input
+                type="checkbox"
+                class="checkbox checkbox-primary checkbox-sm shrink-0"
+                [attr.data-field]="field"
+                [checked]="isChecked(field)"
+                [disabled]="isForced(field)"
+                (change)="toggle(field)"
+              />
+              <span class="min-w-0 break-words">
+                {{ label(field) | translate }}
+                @if (field.endsWith('_operational') && group.label.endsWith('channels')) {
+                  ({{ 'companies.export.operational' | translate }})
+                }
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div class="modal-action">
+      <button #cancelButton type="button" class="btn btn-ghost" (click)="closed.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="busy() || !count()"
+        (click)="download()"
+      >
+        @if (busy()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        {{ 'companies.export.download' | translate }}
+      </button>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="modal-backdrop"
+    (click)="closed.emit()"
+    [attr.aria-label]="'common.cancel' | translate"
+  ></button>
+</div>

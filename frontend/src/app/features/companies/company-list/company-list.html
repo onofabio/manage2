@@ -1,10 +1,20 @@
 <section class="flex flex-col gap-4">
   <header class="flex flex-wrap items-center justify-between gap-2">
     <h1 class="text-secondary text-2xl font-semibold"><app-menu-label section="companies" /></h1>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <span class="badge badge-primary badge-soft">
         {{ 'companies.list.total' | translate: { count: total() } }}
       </span>
+      @if (canExport) {
+        <button
+          type="button"
+          class="btn btn-primary btn-outline btn-sm"
+          (click)="exporting.set(true)"
+        >
+          <app-icon name="download" />
+          {{ 'companies.export.open' | translate }}
+        </button>
+      }
       <a routerLink="/companies/new" class="btn btn-primary btn-sm">
         <app-icon name="plus" />
         {{ 'companies.list.new' | translate }}
@@ -431,4 +441,8 @@
     (saved)="onProposalSaved()"
     (closed)="proposalFor.set(null)"
   />
+}
+
+@if (exporting()) {
+  <app-company-export [query]="query()" [total]="total()" (closed)="exporting.set(false)" />
 }
