@@ -36,8 +36,10 @@ const page = (total: number, items: CompanyListItem[] = [ITEM]): Page<CompanyLis
 
 describe('CompanyList', () => {
   let http: HttpTestingController;
+  let perms = 0;
 
   beforeEach(() => {
+    perms = 0;
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [CompanyList],
@@ -46,7 +48,7 @@ describe('CompanyList', () => {
         provideHttpClientTesting(),
         provideTranslateService(),
         provideRouter([]),
-        { provide: AuthService, useValue: { user: () => ({ username: 'anna' }) } },
+        { provide: AuthService, useValue: { user: () => ({ username: 'anna', perms }) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -71,6 +73,20 @@ describe('CompanyList', () => {
   function expectList() {
     return http.expectOne((req) => req.url === '/api/v1/companies');
   }
+
+  it('AC-21d: "Esporta" only with the export permission', () => {
+    const button = () => {
+      const fixture = render();
+      expectList().flush(page(1));
+      fixture.detectChanges();
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('companies.export.open'),
+      );
+    };
+    expect(button()).toBeUndefined();
+    perms = 8;
+    expect(button()).toBeDefined();
+  });
 
   it('FR-10: loads the first page sorted by company name and shows the rows', async () => {
     const fixture = render();

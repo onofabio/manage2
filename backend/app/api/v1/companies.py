@@ -1,12 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
-from app.api.deps import CurrentUser, DbSession, Invites
+from app.api.deps import Auth, CurrentUser, DbSession, Invites, require_permission
+from app.core.permissions import Permission
 from app.schemas.attachment import AttachmentItem
 from app.schemas.common import Page
 from app.schemas.company import CompanyFilterOptions, CompanyListItem, CompanyListParams
+from app.schemas.company_export import CompanyExportRequest
 from app.schemas.company_form import (
     CompanyDeletionSummary,
     CompanyFormOptions,
@@ -24,7 +26,13 @@ from app.schemas.proposal import (
 from app.schemas.reminder import CompanyReminderItem, CompanyReminderWrite, ReminderStateWrite
 from app.services import attachments as attachments_service
 from app.services import companies as companies_service
-from app.services import company_detail, company_notes, company_proposals, company_reminders
+from app.services import (
+    company_detail,
+    company_export,
+    company_notes,
+    company_proposals,
+    company_reminders,
+)
 from app.services.proposal_pdf import PdfLanguage, proposal_pdf
 
 router = APIRouter(prefix="/companies", tags=["companies"])
@@ -36,6 +44,25 @@ def list_companies(
 ) -> Page[CompanyListItem]:
     """FR-10 list, FR-11 search, FR-12 filters, FR-AUTH-01 visibility."""
     return companies_service.list_companies(db, user, params)
+
+
+@router.post(
+    "/export",
+    response_class=Response,
+    dependencies=[Depends(require_permission(Permission.EXPORT_CSV))],
+)
+def export_companies(request: CompanyExportRequest, db: DbSession, auth: Auth) -> Response:
+    """FR-21: the filtered companies as CSV or Excel, without pages."""
+    file = company_export.export_companies(db, auth.user, auth.locale, request)
+    return Response(
+        content=file.content,
+        media_type=file.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{file.filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/filters")

@@ -58,6 +58,8 @@ export interface CompanyListQuery extends CompanyFilters {
   direction: SortDirection;
 }
 
+export type ExportFormat = 'xlsx' | 'csv';
+
 export interface CompanyFilterOptions {
   types: string[];
   statuses: string[];

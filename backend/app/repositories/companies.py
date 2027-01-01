@@ -1,11 +1,12 @@
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.visibility import assigned_to
 from app.models.activity import Note, Reminder
 from app.models.base import ENTITY_CUSTOMER
+from app.models.contact import Contact
 from app.models.csv_list import split_csv
 from app.models.customer import Customer
 from app.models.proposal import Proposal
@@ -86,26 +87,66 @@ def _conditions(params: CompanyListParams) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def list_companies(
-    db: Session, params: CompanyListParams, visibility: ColumnElement[bool] | None
-) -> tuple[list[tuple[Customer, int, int, int]], int]:
+def _filtered(
+    params: CompanyListParams, visibility: ColumnElement[bool] | None
+) -> list[ColumnElement[bool]]:
     conditions = _conditions(params)
     if visibility is not None:
         conditions.append(visibility)
+    return conditions
 
-    total = db.scalar(select(func.count()).select_from(Customer).where(*conditions)) or 0
 
+def _sorted_query(
+    params: CompanyListParams, conditions: list[ColumnElement[bool]]
+) -> Select[Customer, int, int, int]:
     sort_column = _SORT_COLUMNS[params.sort]
     order = sort_column.desc() if params.direction == "desc" else sort_column.asc()
-    query = (
+    return (
         select(Customer, PROPOSAL_COUNT, REMINDER_COUNT, NOTE_COUNT)
         .where(*conditions)
         .order_by(order, Customer.id.asc())
-        .offset((params.page - 1) * params.page_size)
-        .limit(params.page_size)
     )
-    rows = [(c, int(p), int(r), int(n)) for c, p, r, n in db.execute(query).all()]
-    return rows, total
+
+
+def _rows(
+    db: Session, query: Select[Customer, int, int, int]
+) -> list[tuple[Customer, int, int, int]]:
+    return [(c, int(p), int(r), int(n)) for c, p, r, n in db.execute(query).all()]
+
+
+def list_companies(
+    db: Session, params: CompanyListParams, visibility: ColumnElement[bool] | None
+) -> tuple[list[tuple[Customer, int, int, int]], int]:
+    conditions = _filtered(params, visibility)
+    total = db.scalar(select(func.count()).select_from(Customer).where(*conditions)) or 0
+    query = _sorted_query(params, conditions)
+    page = query.offset((params.page - 1) * params.page_size).limit(params.page_size)
+    return _rows(db, page), total
+
+
+def all_companies(
+    db: Session, params: CompanyListParams, visibility: ColumnElement[bool] | None
+) -> list[tuple[Customer, int, int, int]]:
+    """FR-21: same filters and order as the list, without pages."""
+    return _rows(db, _sorted_query(params, _filtered(params, visibility)))
+
+
+def key_contact_opt_outs(db: Session, visibility: ColumnElement[bool] | None) -> dict[int, bool]:
+    """Company id -> opt-out of its key contact (FR-18)."""
+    query = (
+        select(Contact.id_customer, Contact.opt_out)
+        .join(Customer, Customer.id == Contact.id_customer)
+        .where(Contact.key_contact == 1)
+        .order_by(Contact.id)
+    )
+    if visibility is not None:
+        query = query.where(visibility)
+    result: dict[int, bool] = {}
+    for company_id, opt_out in db.execute(query).all():
+        # More than one key contact in legacy data: one opt-out is enough.
+        if company_id is not None:
+            result[company_id] = result.get(company_id, False) or bool(opt_out)
+    return result
 
 
 def assigned_usernames(db: Session) -> set[str]:

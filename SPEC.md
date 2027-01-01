@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.31 (allegati dell'azienda) · Data: 01/01/2027
+> Stato: v0.32 (export delle aziende) · Data: 01/01/2027
 
 ---
 
@@ -24,6 +24,7 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.32:** Export delle aziende in CSV o Excel dall'elenco (FR-21).
 - **v0.31:** Allegati dell'azienda (FR-80): caricamento, download ed eliminazione.
 - **v0.30:** La voce *Preventivi e ordini* non è più nel menu.
 - **v0.29:** Invito di calendario dei promemoria (FR-62): evento di 30 minuti, aggiornamento e annullamento, file `.ics` scaricabile.
@@ -233,7 +234,12 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
   - [v0.21] Eliminazione fisica in un'unica transazione (FR-DATA-06): note, promemoria e allegati dell'azienda, dei contatti e dei preventivi; contatti; preventivi con le righe (FK). [v0.31] Degli allegati si eliminano le righe e, dopo il salvataggio, i file nella cartella degli allegati (FR-80). Lo storico resta. Un solo evento, sull'azienda: "Deleted customer: <ragione sociale>" (con il nome, perché la riga non esiste più e il report giornaliero non potrebbe ricavarlo).
   - [v0.21] API `GET /api/v1/companies/{id}/deletion-summary` e `DELETE /api/v1/companies/{id}` (204; 404 se non visibile, 403 senza diritto).
 - **FR-20** [ESCLUSO v0.4] Import CSV (perm. IMPORT) in wizard: (1) upload file, separatore, presenza intestazioni → anteprima colonne e prima riga; (2) associazione colonna→campo importabile (ragione sociale, indirizzo, CAP, città, provincia, nazione, telefono, email, fax, PEC, P.IVA, CF, sito, cognome/nome/email/telefono contatto, settori, categorie, attività, note); (3) import.
-- **FR-21** Export CSV aziende (perm. EXPORT_CSV) in wizard: scelta dei filtri (tipo, ecc.) e dei campi visibili da esportare, anteprima, download. **Confermato v0.3.**
+- **FR-21** Export delle aziende in CSV o Excel (`.xlsx`) dall'elenco (perm. EXPORT_CSV). [v0.32] Sostituisce il wizard: niente filtri propri né anteprima.
+  - Contiene le aziende che soddisfano ricerca e filtri dell'elenco, nello stesso ordine, **senza paginazione**, limitate a quelle visibili (FR-AUTH-01).
+  - L'utente sceglie i campi (almeno uno) tra quelli visibili dell'azienda e del contatto chiave, l'opt-out, le date e i contatori; sono preselezionati quelli dell'elenco (ragione sociale, contatto, status, assegnato a, città, provincia, nazione, data inserimento, preventivi, note, promemoria aperti). La scelta, con il formato, è ricordata per utente nel browser.
+  - Con l'email o il cellulare del contatto chiave si esporta anche il suo opt-out (FR-35).
+  - Intestazioni, sì/no ed etichette di tipo, status e priorità nella lingua della sessione. CSV: UTF-8 con BOM, separatore `;`, apostrofo davanti ai testi che iniziano con `= + - @`, tabulazione o a capo. Excel: i testi sono sempre testo, date e contatori hanno il loro tipo.
+  - API `POST /api/v1/companies/export`; il file `aziende-AAAA-MM-GG` non resta sul server. Storico "Exported companies: <n> (csv|xlsx)" con `entityType = CUSTOMER` e id 0.
 - **FR-22** [ESCLUSO v0.2] Export verso KloudyMail (perm. EXPORT_KM): crea o sceglie una lista, mappa i campi e invia gli iscritti tramite API.
 
 ### 5.3 Contatti
@@ -511,6 +517,18 @@ Regole:
 
 **AC-80c** (FR-80, FR-19) [v0.31]
 - *Given* "Acme" con due allegati *When* si elimina l'azienda *Then* la conferma li conta e, dopo, non restano né righe né file.
+
+**AC-21** (FR-21) [v0.32]
+- *Given* più aziende filtrate di quante stanno in una pagina *When* si esporta *Then* il file le contiene tutte e sole, nell'ordine dell'elenco; senza visibilità su tutte, solo le proprie.
+
+**AC-21b** (FR-21, FR-35) [v0.32]
+- *Then* di partenza sono selezionati i campi dell'elenco; il file ha solo le colonne scelte; con email o cellulare del contatto c'è anche l'opt-out.
+
+**AC-21c** (FR-21) [v0.32]
+- *Then* accenti, separatori e a capo restano nella loro cella, un testo che inizia con "=" non è calcolato e in Excel il CAP conserva gli zeri iniziali.
+
+**AC-21d** (FR-21) [v0.32]
+- *Given* un utente senza EXPORT_CSV *Then* non vede "Esporta" e l'API risponde 403; ogni export riuscito è nello storico.
 
 **AC-31** (FR-31) [v0.19]
 - *Given* un amministratore e il contatto chiave "Mario Rossi" dell'azienda "Acme", con una nota e un promemoria

@@ -15,9 +15,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { Permission, hasPermission } from '../../../core/auth/user.model';
 import { MenuLabel } from '../../../core/layout/menu-label/menu-label';
 import { Icon } from '../../../shared/icon/icon';
 import { CompaniesService } from '../companies.service';
+import { CompanyExport } from '../company-export/company-export';
 import {
   CompanyFilters,
   CompanyListItem,
@@ -52,6 +54,7 @@ interface Column {
     ReminderForm,
     ProposalForm,
     MenuLabel,
+    CompanyExport,
   ],
   templateUrl: './company-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +62,11 @@ interface Column {
 export class CompanyList {
   private readonly companies = inject(CompaniesService);
   private readonly router = inject(Router);
-  private readonly username = inject(AuthService).user()?.username;
+  private readonly user = inject(AuthService).user();
+  private readonly username = this.user?.username;
+  /** FR-21: only a visual aid, the backend decides. */
+  protected readonly canExport = hasPermission(this.user, Permission.ExportCsv);
+  protected readonly exporting = signal(false);
 
   protected readonly columns: Column[] = [
     { sorts: [{ field: 'company', label: 'companies.fields.company' }] },
