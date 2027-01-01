@@ -59,6 +59,7 @@ describe('Settings forms', () => {
     const { fixture, el, type, click } = await render(GeneralSettingsForm);
     type('[name=companies]', 'Clienti');
     type('[name=report_recipients]', 'a@example.com, c@example.com\n\n');
+    expect(el.textContent).not.toContain('nav.proposals');
     click('input[type=checkbox]');
     click('button[type=submit]');
     const req = http.expectOne(`${URL}/general`);

@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.29 (invito di calendario dei promemoria) · Data: 31/12/2026
+> Stato: v0.30 (menu senza la voce Preventivi) · Data: 01/01/2027
 
 ---
 
@@ -65,7 +65,7 @@ sincronizzazione con FattureInCloud e con form di siti WordPress (Contact Form 7
   `contacts/export_20171020/`, metodi `*_20180717`, `models/*.tpl.html` (template newsletter statici),
   `stats/proposals` (grafico demo con dati finti), `import.php` (script di import una tantum hardcoded).
 - Opportunità (Prospectives), viste Lead/Prospect, integrazioni esterne (vedi "Decisioni di perimetro").
-- **Deciso:** il menu principale contiene Aziende, Contatti, Preventivi e, solo per gli admin, Impostazioni e Utenti. [v0.18] Note e Promemoria non sono nel menu.
+- **Deciso:** il menu principale contiene Aziende, Contatti e, solo per gli admin, Impostazioni e Utenti. [v0.18] Note e Promemoria non sono nel menu. [v0.30] Nemmeno Preventivi e ordini: si usano dalla scheda dell'azienda.
 
 ---
 
@@ -306,7 +306,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
   - [v0.24] Otto colori (titoli dei riquadri, intestazioni, righe, piè di pagina; sfondo e testo), con anteprima e ritorno ai colori predefiniti. Il piè di pagina si scrive come testo semplice, una riga per volta. Un PDF di prova mostra l'aspetto salvato su dati inventati.
   - [v0.24] Logo PNG o JPEG (controllato dal contenuto, non dal nome), al massimo 500 KB e 4000 px per lato, ridotto nel PDF a un riquadro di 120 × 18 mm, salvato in `<STORAGE_DIR>/layout/logo/` con un nome generato e scritto nella chiave `LOGO_MANAGE2`. La chiave `LOGO` del legacy non si tocca, perché indica un file nella cartella del legacy; si usa se non c'è un logo caricato qui. L'eliminazione chiede conferma (NFR-16).
 - **FR-95** [ESCLUSO v0.2] KloudyMail: URL, API key, account code, mittente.
-- **FR-96** Etichette personalizzabili delle voci di menu (Aziende, Contatti, Preventivi). [v0.24] Al massimo 30 caratteri; vuota = nome standard. Le vede ogni utente (`menu_labels` in `POST /auth/login` e `GET /auth/me`), anche come titolo degli elenchi Aziende e Contatti.
+- **FR-96** Etichette personalizzabili delle voci di menu (Aziende, Contatti; [v0.30] non più Preventivi, che non è nel menu: il valore già salvato resta). [v0.24] Al massimo 30 caratteri; vuota = nome standard. Le vede ogni utente (`menu_labels` in `POST /auth/login` e `GET /auth/me`), anche come titolo degli elenchi Aziende e Contatti.
 - **FR-96b** Destinatari del report giornaliero (lista di email). [v0.24] Chiave `DAILY_REPORT_RECIPIENTS`, separati da virgola, al massimo 20. [v0.26] Li usa il job del report di Manage 2.0, quando è attivato; il legacy continua ad avere i suoi nel codice.
 - **FR-97** Gestione utenti: CRUD, ruolo, permessi granulari, cambio password con conferma.
   - [v0.22] Pagina `/users`, solo per gli amministratori (gli altri ricevono 403 dall'API e la pagina non si apre). Elenco con nome utente, email, ruolo e permessi; ricerca per nome utente o email, filtro per ruolo, ordinamento per nome utente, email e ruolo, 100 righe per pagina (25/50/100/200); ricerca, filtro e ordinamento persistono per utente nel browser come FR-12. Il proprio account è segnato con "tu".

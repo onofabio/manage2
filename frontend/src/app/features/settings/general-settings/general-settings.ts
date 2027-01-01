@@ -19,7 +19,8 @@ import { GeneralSettings } from '../settings.model';
 export class GeneralSettingsForm extends SettingsForm {
   private readonly auth = inject(AuthService);
 
-  protected readonly sections: readonly MenuSection[] = ['companies', 'contacts', 'proposals'];
+  // Proposals are not in the menu (SPEC v0.30): the stored name is sent back untouched.
+  protected readonly sections: readonly MenuSection[] = ['companies', 'contacts'];
   protected readonly loaded = signal(false);
   protected readonly loadError = signal(false);
 

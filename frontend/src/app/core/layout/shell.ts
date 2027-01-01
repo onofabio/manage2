@@ -20,7 +20,6 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { path: '/companies', section: 'companies', icon: 'company' },
   { path: '/contacts', section: 'contacts', icon: 'contact' },
-  { path: '/proposals', section: 'proposals', icon: 'proposal' },
   { path: '/settings', label: 'nav.settings', icon: 'settings', adminOnly: true },
   { path: '/users', label: 'nav.users', icon: 'users', adminOnly: true },
 ];

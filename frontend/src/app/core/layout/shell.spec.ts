@@ -33,14 +33,14 @@ describe('Shell', () => {
     const root = createShell(true).nativeElement as HTMLElement;
     const links = Array.from(root.querySelectorAll('aside a'), (a) => a.getAttribute('href'));
 
-    expect(links).toEqual(['/companies', '/contacts', '/proposals', '/settings', '/users']);
+    expect(links).toEqual(['/companies', '/contacts', '/settings', '/users']);
   });
 
   it('AC-96: the menu shows the names chosen by the administrators', () => {
     const labels = { companies: 'Clienti', contacts: '', proposals: '' };
     const root = createShell(false, labels).nativeElement as HTMLElement;
     const names = Array.from(root.querySelectorAll('aside a'), (a) => a.textContent.trim());
-    expect(names).toEqual(['Clienti', 'nav.contacts', 'nav.proposals']);
+    expect(names).toEqual(['Clienti', 'nav.contacts']);
   });
 
   it('FR-05: every user changes their own password from the top bar', () => {

@@ -29,7 +29,7 @@
     <fieldset class="border-base-300 rounded-box border p-4">
       <legend class="px-1 text-sm font-semibold">{{ 'settings.menu' | translate }}</legend>
       <p class="text-base-content/70 mb-4 text-xs">{{ 'settings.menu_hint' | translate }}</p>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         @for (section of sections; track section) {
           <app-settings-field
             [control]="form.controls.menu_labels.controls[section]"

@@ -54,7 +54,7 @@ l'attivazione dei timer.
 | Allegati dell'azienda | FR-80 |
 | Upload del PDF della fattura | FR-42 |
 | Invio di preventivi e fatture via email e PEC | FR-43, FR-44 |
-| Elenco globale dei preventivi (oggi la voce di menu è una pagina vuota) | FR-45 |
+| Elenco globale dei preventivi (la voce di menu è stata tolta in v0.30) | FR-45 |
 | Storico del preventivo e consultazione dello storico | FR-47, FR-101 |
 | Note e promemoria su contatti e preventivi | FR-60, FR-70 |
 | Export CSV di aziende e contatti, con gestione dell'opt-out | FR-21, FR-33, FR-35 |
