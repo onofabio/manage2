@@ -391,6 +391,32 @@ Al salvataggio di un promemoria con scadenza futura, ogni assegnato riceve un in
 
 Il calendario può usare il proprio avviso predefinito invece di quello dell'invito. Se l'invio fallisce il promemoria resta salvato e non ci sono nuovi tentativi: il motivo è in `journalctl -u manage2-backend`. Il file `.ics` si scarica dalla scheda *Promemoria* anche senza posta.
 
+### Allegati delle aziende
+
+I file caricati nella scheda *Allegati* stanno in `/var/lib/manage2/storage/attachments` (creata al primo caricamento). Sono compresi nel backup dei file e l'aggiornamento non li tocca. Non servono impostazioni in `.env`.
+
+**Limite di Apache, da aggiungere a mano** sulle installazioni esistenti, perché l'aggiornamento non sovrascrive il sito. In ogni blocco `VirtualHost` di Manage 2.0, anche quello HTTPS creato da certbot, inserisci:
+
+```apache
+<Location /api>
+    LimitRequestBody 22020096
+</Location>
+```
+
+```bash
+sudo apachectl configtest && sudo systemctl reload apache2
+```
+
+Poi prova a caricare un file di oltre 21 MB e controlla con un file di circa 19 MB che il caricamento riesca. Per verificare che il limite valga anche senza passare dall'applicazione, che rifiuta già i file grandi prima di inviarli:
+
+```bash
+head -c 25000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -X POST --data-binary @- https://INDIRIZZO/api/v1/auth/login
+```
+
+Deve rispondere `413`.
+
+**Allegato del vecchio CRM:** resta in elenco come "File non disponibile". Se serve, copia il suo file dalla cartella `upload/` del vecchio CRM in `attachments/`, con il nome scritto nella colonna `path`, di proprietà dell'utente `manage2`.
+
 ## Aggiornare a una nuova versione
 
 Dal computer di sviluppo, nella cartella `manage-2.0`:

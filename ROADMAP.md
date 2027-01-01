@@ -43,6 +43,8 @@ dati aziendali.
 | v0.27 | [Export vCard del contatto](specs/003-contact-vcard-export/spec.md) | FR-32 | Fatta |
 | v0.28 | Tabella `settings` usata solo per le impostazioni (regola senza Spec Kit, già rispettata dal codice) | FR-DATA-08 | Fatta |
 | v0.29 | [Invito di calendario dei promemoria](specs/004-reminder-calendar-invite/spec.md) | FR-62 | Fatta |
+| v0.30 | Menu senza la voce Preventivi e ordini (senza Spec Kit) | FR-96 | Fatta |
+| v0.31 | [Allegati dell'azienda](specs/005-company-attachments/spec.md) | FR-80 | Fatta |
 
 "Fatta" riguarda lo sviluppo. Per FR-62, FR-63 e FR-100 restano da provare sul server un invio vero e
 l'attivazione dei timer.
@@ -51,7 +53,6 @@ l'attivazione dei timer.
 
 | Specifica | Requisiti |
 |---|---|
-| Allegati dell'azienda | FR-80 |
 | Upload del PDF della fattura | FR-42 |
 | Invio di preventivi e fatture via email e PEC | FR-43, FR-44 |
 | Elenco globale dei preventivi (la voce di menu è stata tolta in v0.30) | FR-45 |

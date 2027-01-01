@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, File, Query, Response, UploadFile, status
+from fastapi.responses import FileResponse
 
 from app.api.deps import CurrentUser, DbSession, Invites
+from app.schemas.attachment import AttachmentItem
 from app.schemas.common import Page
 from app.schemas.company import CompanyFilterOptions, CompanyListItem, CompanyListParams
 from app.schemas.company_form import (
@@ -20,6 +22,7 @@ from app.schemas.proposal import (
     ProposalStatusWrite,
 )
 from app.schemas.reminder import CompanyReminderItem, CompanyReminderWrite, ReminderStateWrite
+from app.services import attachments as attachments_service
 from app.services import companies as companies_service
 from app.services import company_detail, company_notes, company_proposals, company_reminders
 from app.services.proposal_pdf import PdfLanguage, proposal_pdf
@@ -293,3 +296,41 @@ def delete_company_proposal(
     """FR-AUTH-03 (only administrators when "only admin can delete" is on)."""
     company_proposals.delete_proposal(db, user, company_id, proposal_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{company_id}/attachments")
+def list_attachments(company_id: int, db: DbSession, user: CurrentUser) -> list[AttachmentItem]:
+    """FR-80 "Allegati" tab, newest first."""
+    return attachments_service.list_attachments(db, user, company_id)
+
+
+@router.post("/{company_id}/attachments", status_code=status.HTTP_201_CREATED)
+def add_attachment(
+    company_id: int, file: Annotated[UploadFile, File()], db: DbSession, user: CurrentUser
+) -> AttachmentItem:
+    """One file per request. 422 `empty_file`, `file_too_big`, `type_not_allowed`."""
+    return attachments_service.add_attachment(db, user, company_id, file.filename or "", file.file)
+
+
+@router.get("/{company_id}/attachments/{attachment_id}/file", response_class=FileResponse)
+def download_attachment(
+    company_id: int, attachment_id: int, db: DbSession, user: CurrentUser
+) -> FileResponse:
+    """Always a download, never shown by the browser (NFR-05)."""
+    found = attachments_service.download(db, user, company_id, attachment_id)
+    return FileResponse(
+        found.path,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": found.content_disposition,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.delete("/{company_id}/attachments/{attachment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_attachment(
+    company_id: int, attachment_id: int, db: DbSession, user: CurrentUser
+) -> None:
+    attachments_service.delete_attachment(db, user, company_id, attachment_id)

@@ -122,8 +122,7 @@
       "not_found": "Company not found, or you are not allowed to see it.",
       "read_only": "Read only",
       "sections": "Company sections",
-      "save_first": "Save the company to open this section",
-      "related_count": "Items linked to this company: {{count}}."
+      "save_first": "Save the company to open this section"
     },
     "form": {
       "sections": {
@@ -595,6 +594,29 @@
       "name_exists": "There is already an item with this name.",
       "in_use": "Someone has used this item in the meantime: it can no longer be deleted.",
       "generic": "Operation failed. Try again."
+    }
+  },
+  "attachments": {
+    "upload": "Upload files",
+    "uploading": "Uploading…",
+    "hint": "20 MB per file at most: documents, spreadsheets, presentations, texts, images, emails, zip and p7m.",
+    "empty": "No attachments for this company.",
+    "name": "Name",
+    "size": "Size",
+    "date": "Uploaded on",
+    "user": "Author",
+    "actions": "Actions",
+    "download": "Download",
+    "unavailable": "File not available",
+    "delete": "Delete attachment",
+    "delete_title": "Delete the attachment?",
+    "delete_confirm": "The file {{name}} will be permanently deleted.",
+    "delete_error": "Deletion failed. Try again.",
+    "errors": {
+      "empty_file": "the file is empty",
+      "file_too_big": "larger than 20 MB",
+      "type_not_allowed": "file type not allowed",
+      "generic": "upload failed"
     }
   }
 }

@@ -13,6 +13,7 @@ import {
   CompanyFormOptions,
   CompanyListItem,
   CompanyListQuery,
+  CompanyAttachment,
   CompanyNote,
   CompanyNoteData,
   CompanyProposal,
@@ -101,6 +102,28 @@ export class CompaniesService {
   /** FR-62: address of the calendar file of a reminder, downloaded with the session cookie. */
   reminderIcsUrl(companyId: number, reminderId: number): string {
     return `${API_BASE}/companies/${companyId}/reminders/${reminderId}/ics`;
+  }
+
+  attachments(companyId: number): Observable<CompanyAttachment[]> {
+    return this.http.get<CompanyAttachment[]>(`${API_BASE}/companies/${companyId}/attachments`);
+  }
+
+  /** FR-80: one file per request. */
+  addAttachment(companyId: number, file: File): Observable<CompanyAttachment> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<CompanyAttachment>(
+      `${API_BASE}/companies/${companyId}/attachments`,
+      body,
+    );
+  }
+
+  attachmentUrl(companyId: number, attachmentId: number): string {
+    return `${API_BASE}/companies/${companyId}/attachments/${attachmentId}/file`;
+  }
+
+  deleteAttachment(companyId: number, attachmentId: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE}/companies/${companyId}/attachments/${attachmentId}`);
   }
 
   /** Note types change rarely (admin tables): loaded once per session. */
