@@ -122,8 +122,7 @@
       "not_found": "Azienda non trovata, oppure non hai i permessi per vederla.",
       "read_only": "Sola lettura",
       "sections": "Sezioni dell'azienda",
-      "save_first": "Salva l'azienda per aprire questa sezione",
-      "related_count": "Elementi collegati a questa azienda: {{count}}."
+      "save_first": "Salva l'azienda per aprire questa sezione"
     },
     "form": {
       "sections": {
@@ -595,6 +594,29 @@
       "name_exists": "C'è già una voce con questo nome.",
       "in_use": "Nel frattempo qualcuno ha usato questa voce: non si può più eliminare.",
       "generic": "Operazione non riuscita. Riprova."
+    }
+  },
+  "attachments": {
+    "upload": "Carica file",
+    "uploading": "Caricamento…",
+    "hint": "Al massimo 20 MB per file: documenti, fogli di calcolo, presentazioni, testi, immagini, email, zip e p7m.",
+    "empty": "Nessun allegato per questa azienda.",
+    "name": "Nome",
+    "size": "Dimensione",
+    "date": "Caricato il",
+    "user": "Autore",
+    "actions": "Azioni",
+    "download": "Scarica",
+    "unavailable": "File non disponibile",
+    "delete": "Elimina allegato",
+    "delete_title": "Eliminare l'allegato?",
+    "delete_confirm": "Il file {{name}} verrà eliminato definitivamente.",
+    "delete_error": "Eliminazione non riuscita. Riprova.",
+    "errors": {
+      "empty_file": "il file è vuoto",
+      "file_too_big": "supera i 20 MB",
+      "type_not_allowed": "tipo di file non ammesso",
+      "generic": "caricamento non riuscito"
     }
   }
 }

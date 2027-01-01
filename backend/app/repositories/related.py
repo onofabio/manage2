@@ -30,7 +30,7 @@ def _proposal_ids(company_id: int) -> Select[int]:
     return select(Proposal.id).where(Proposal.id_customer == company_id)
 
 
-def _of_company(model: RelatedModel, company_id: int) -> ColumnElement[bool]:
+def of_company(model: RelatedModel, company_id: int) -> ColumnElement[bool]:
     """Rows of the company, of its contacts and of its proposals."""
     return or_(
         and_(model.entity_type == ENTITY_CUSTOMER, model.id_entity == company_id),
@@ -52,9 +52,9 @@ def company_totals(db: Session, company_id: int) -> dict[str, int]:
         "orders_and_invoices": count(
             Proposal, and_(in_company, Proposal.status.in_(("order", "invoice")))
         ),
-        "notes": count(Note, _of_company(Note, company_id)),
-        "reminders": count(Reminder, _of_company(Reminder, company_id)),
-        "attachments": count(Attachment, _of_company(Attachment, company_id)),
+        "notes": count(Note, of_company(Note, company_id)),
+        "reminders": count(Reminder, of_company(Reminder, company_id)),
+        "attachments": count(Attachment, of_company(Attachment, company_id)),
     }
 
 
@@ -64,7 +64,7 @@ def delete_company(db: Session, company: Customer) -> None:
     for model in RELATED_MODELS:
         db.execute(
             delete(model)
-            .where(_of_company(model, company.id))
+            .where(of_company(model, company.id))
             .execution_options(synchronize_session=False)
         )
     db.execute(

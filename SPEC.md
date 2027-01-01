@@ -4,7 +4,7 @@
 > Ricavato dall'analisi del codice PHP esistente (`crm-php`). Descrive **cosa** deve fare il sistema, non **come**.
 > Dove il comportamento attuale è un difetto o un residuo, è segnalato come tale con una proposta.
 >
-> Stato: v0.30 (menu senza la voce Preventivi) · Data: 01/01/2027
+> Stato: v0.31 (allegati dell'azienda) · Data: 01/01/2027
 
 ---
 
@@ -24,6 +24,8 @@ Confermate dal product owner il 19/12/2026:
 - **Single-tenant:** il sistema serve solo 313 Group.
 - L'invio email (SMTP/PEC) e l'invito calendario .ics restano, perché servono a Preventivi e Promemoria: sono infrastruttura, non integrazioni.
 - Le sezioni del documento sui moduli esclusi sono marcate **[ESCLUSO v0.2]** e restano solo come riferimento.
+- **v0.31:** Allegati dell'azienda (FR-80): caricamento, download ed eliminazione.
+- **v0.30:** La voce *Preventivi e ordini* non è più nel menu.
 - **v0.29:** Invito di calendario dei promemoria (FR-62): evento di 30 minuti, aggiornamento e annullamento, file `.ics` scaricabile.
 - **v0.28:** Il vecchio CRM è disattivato: lo schema del database si può modificare (MIG-06). La tabella `settings` contiene solo impostazioni (FR-DATA-08).
 - **v0.27:** Export vCard del singolo contatto (FR-32).
@@ -228,7 +230,7 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 - **FR-18** Il contatto chiave inserito in scheda azienda crea/aggiorna il relativo Contact con `isKeyContact`.
 - **FR-19** Eliminazione secondo FR-AUTH-03.
   - [v0.21] Pulsante "Elimina azienda" nell'intestazione della scheda azienda, visibile solo a chi può eliminare (`can_delete`). La conferma (NFR-16) riporta quanti contatti, note, promemoria, preventivi e allegati spariscono con l'azienda, compresi i promemoria chiusi e i record dei suoi contatti e preventivi, e avvisa se tra i preventivi ci sono ordini o fatture. Finché il riepilogo non è caricato non si può confermare. Dopo l'eliminazione si torna all'elenco, con un messaggio.
-  - [v0.21] Eliminazione fisica in un'unica transazione (FR-DATA-06): note, promemoria e allegati dell'azienda, dei contatti e dei preventivi; contatti; preventivi con le righe (FK). Degli allegati si eliminano le righe della tabella: i file caricati dal legacy restano nella sua cartella finché gli allegati non passano al nuovo applicativo (FR-80). Lo storico resta. Un solo evento, sull'azienda: "Deleted customer: <ragione sociale>" (con il nome, perché la riga non esiste più e il report giornaliero non potrebbe ricavarlo).
+  - [v0.21] Eliminazione fisica in un'unica transazione (FR-DATA-06): note, promemoria e allegati dell'azienda, dei contatti e dei preventivi; contatti; preventivi con le righe (FK). [v0.31] Degli allegati si eliminano le righe e, dopo il salvataggio, i file nella cartella degli allegati (FR-80). Lo storico resta. Un solo evento, sull'azienda: "Deleted customer: <ragione sociale>" (con il nome, perché la riga non esiste più e il report giornaliero non potrebbe ricavarlo).
   - [v0.21] API `GET /api/v1/companies/{id}/deletion-summary` e `DELETE /api/v1/companies/{id}` (204; 404 se non visibile, 403 senza diritto).
 - **FR-20** [ESCLUSO v0.4] Import CSV (perm. IMPORT) in wizard: (1) upload file, separatore, presenza intestazioni → anteprima colonne e prima riga; (2) associazione colonna→campo importabile (ragione sociale, indirizzo, CAP, città, provincia, nazione, telefono, email, fax, PEC, P.IVA, CF, sito, cognome/nome/email/telefono contatto, settori, categorie, attività, note); (3) import.
 - **FR-21** Export CSV aziende (perm. EXPORT_CSV) in wizard: scelta dei filtri (tipo, ecc.) e dei campi visibili da esportare, anteprima, download. **Confermato v0.3.**
@@ -287,7 +289,13 @@ Settings (chiave/valore per categoria) · Referrer · LegalStatus · CompanyType
 - **FR-71** Contatori di note e promemoria visibili nelle liste aziende. [v0.12] Nella lista aziende il contatore delle note di un'azienda modificabile è un pulsante che apre la finestra "Nuova nota" (FR-70) senza lasciare l'elenco; al salvataggio il contatore si aggiorna. Per le aziende in sola lettura resta un semplice badge. Per questo ogni riga di `GET /api/v1/companies` ha `can_edit` (FR-AUTH-02). [v0.13] Allo stesso modo il contatore dei promemoria (aperti) di un'azienda modificabile apre la finestra "Nuovo promemoria" (FR-60) senza lasciare l'elenco; al salvataggio il contatore si aggiorna. [v0.14] Anche il contatore dei preventivi di un'azienda modificabile apre la finestra "Nuovo preventivo" (FR-40) senza lasciare l'elenco: la finestra è la stessa della scheda, con le righe in un riquadro più largo; al salvataggio il contatore si aggiorna.
 
 ### 5.8 Allegati
-- **FR-80** Upload/elenco/eliminazione di allegati su azienda. La scheda non è ancora sviluppata: l'eliminazione, con conferma (NFR-16), arriverà insieme a upload ed elenco.
+- **FR-80** Upload/elenco/eliminazione di allegati su azienda, nella scheda *Allegati* (FR-14). [v0.31]
+  - Chi vede l'azienda vede l'elenco (nome, dimensione, data, autore; dal più recente) e scarica; per caricare serve il diritto di modifica (FR-AUTH-02), per eliminare quello di FR-AUTH-03, con conferma (NFR-16).
+  - Uno o più file per volta, ognuno accettato o rifiutato per conto proprio: da 1 byte a 20 MB, estensione tra pdf, doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp, txt, csv, rtf, xml, jpg, jpeg, png, gif, webp, heic, eml, msg, zip, p7m. Il contenuto non si ispeziona (nessun antivirus).
+  - I file stanno in `<STORAGE_DIR>/attachments/` con un nome generato; nel database `fileName` è il nome originale ripulito (al massimo 100 caratteri, estensione conservata) e `path` il nome generato. Si servono solo tramite API, come download (`application/octet-stream`, NFR-05).
+  - Gli allegati già nel database restano in elenco; se il file non è nella cartella compare "File non disponibile" (MIG-05).
+  - API `GET|POST /api/v1/companies/{id}/attachments`, `GET …/attachments/{attachmentId}/file`, `DELETE …/attachments/{attachmentId}`. Errori: 422 `empty_file`, `file_too_big`, `type_not_allowed`; 404 `attachment_not_found`, `file_not_available`.
+  - Storico "Added attachment" / "Deleted attachment" con l'id dell'**azienda** ed `entityType = CUSTOMER`.
 - **FR-81** [ESCLUSO v0.3] Libreria Media (perm. MEDIA): upload, elenco, eliminazione; i file sono selezionabili come allegati nelle mail.
 
 ### 5.9 Impostazioni (solo admin)
@@ -492,6 +500,17 @@ Regole:
 - *When* preme "Elimina azienda"
 - *Then* compare una conferma con i conteggi e l'avviso sull'ordine; annullando non cambia nulla.
 - *When* conferma *Then* spariscono l'azienda e tutti i record collegati, quelli delle altre aziende restano, e lo storico registra "Deleted customer: Acme".
+
+**AC-80** (FR-80) [v0.31]
+- *Given* un utente che può modificare "Acme" *When* carica un PDF *Then* l'elenco lo mostra con nome, dimensione, data e autore, il contatore aumenta e il file scaricato è identico.
+- *When* carica un file vuoto, oltre 20 MB o di tipo non ammesso *Then* è rifiutato con il motivo e non resta nulla.
+- *Given* un utente che vede "Acme" ma non la modifica *Then* scarica ma non carica; chi non la vede riceve 404, chi non è autenticato 401.
+
+**AC-80b** (FR-80, NFR-16) [v0.31]
+- *Given* un allegato *When* si preme il cestino e si annulla *Then* nulla cambia; *When* si conferma *Then* spariscono la voce e il file. Senza diritto di eliminazione il cestino non c'è e l'API risponde 403.
+
+**AC-80c** (FR-80, FR-19) [v0.31]
+- *Given* "Acme" con due allegati *When* si elimina l'azienda *Then* la conferma li conta e, dopo, non restano né righe né file.
 
 **AC-31** (FR-31) [v0.19]
 - *Given* un amministratore e il contatto chiave "Mario Rossi" dell'azienda "Acme", con una nota e un promemoria

@@ -21,6 +21,7 @@ from app.models.lookup import (
     Referrer,
 )
 from app.models.user import User
+from app.repositories import attachments as attachments_repo
 from app.repositories import company_detail as repo
 from app.repositories import contacts as contacts_repo
 from app.repositories import related as related_repo
@@ -35,6 +36,7 @@ from app.schemas.company_form import (
     Option,
 )
 from app.schemas.contact import CompanyContactItem, CompanyContactWrite
+from app.services import attachment_files
 from app.services.assignees import check_assignees
 from app.services.reminder_invites import Invites, snapshot
 
@@ -200,8 +202,10 @@ def delete_company(db: Session, user: User, company_id: int, invites: Invites) -
         snapshot(reminder, company=company.company, type_text=type_text or "")
         for reminder, type_text in reminders_repo.list_for_entity(db, ENTITY_CUSTOMER, company.id)
     ]
+    paths = attachments_repo.paths_of_company(db, company.id)
     related_repo.delete_company(db, company)
     db.commit()
+    attachment_files.remove_unused(db, paths)
     invites.deleted(db, events)
 
 

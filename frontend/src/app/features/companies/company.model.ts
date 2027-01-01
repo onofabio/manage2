@@ -371,3 +371,14 @@ export interface CompanyProposalData {
   notes: string;
   items: ProposalItem[];
 }
+
+/** FR-80: an attachment of the company. */
+export interface CompanyAttachment {
+  id: number;
+  name: string;
+  /** Bytes; null when the file is no longer on the server. */
+  size: number | null;
+  available: boolean;
+  uploaded_by: string;
+  insert_datetime: string;
+}

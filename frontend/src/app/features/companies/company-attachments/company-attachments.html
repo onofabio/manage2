@@ -1,0 +1,133 @@
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h2 class="text-secondary flex items-center gap-2 text-base font-semibold">
+    <app-icon name="attachment" class="text-primary" />
+    {{ 'companies.tabs.attachments' | translate }}
+  </h2>
+  @if (context.canEdit()) {
+    <input
+      #picker
+      type="file"
+      class="hidden"
+      multiple
+      [accept]="accept"
+      (change)="upload(picker)"
+    />
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      [disabled]="uploading()"
+      (click)="picker.click()"
+    >
+      @if (uploading()) {
+        <span class="loading loading-spinner loading-xs"></span>
+        {{ 'attachments.uploading' | translate }}
+      } @else {
+        <app-icon name="upload" />
+        {{ 'attachments.upload' | translate }}
+      }
+    </button>
+  }
+</div>
+
+@if (context.canEdit()) {
+  <p class="text-base-content/70 mb-3 text-xs">{{ 'attachments.hint' | translate }}</p>
+}
+
+@if (refused().length) {
+  <div role="alert" class="alert alert-error mb-3">
+    <ul class="min-w-0">
+      @for (file of refused(); track $index) {
+        <li class="break-all">
+          {{ file.name }}: {{ 'attachments.errors.' + file.reason | translate }}
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (error()) {
+  <div role="alert" class="alert alert-error">{{ 'common.load_error' | translate }}</div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+} @else if (attachments().length === 0) {
+  <p class="text-base-content/70 py-8 text-center">{{ 'attachments.empty' | translate }}</p>
+} @else {
+  <div class="cards-box">
+    <div class="border-base-300 cards-frame overflow-x-auto rounded-box border">
+      <table class="table-cards table-fit table-sm table">
+        <thead>
+          <tr class="bg-secondary text-secondary-content">
+            <th scope="col">{{ 'attachments.name' | translate }}</th>
+            <th scope="col" class="w-24">{{ 'attachments.size' | translate }}</th>
+            <th scope="col" class="w-40">{{ 'attachments.date' | translate }}</th>
+            <th scope="col" class="w-32">{{ 'attachments.user' | translate }}</th>
+            <th scope="col" class="w-20 pointer-coarse:w-28">
+              <span class="sr-only">{{ 'attachments.actions' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of attachments(); track item.id) {
+            <tr class="hover:bg-primary/5 border-base-200">
+              <td class="cards-title text-primary font-medium break-all">{{ item.name }}</td>
+              <td class="whitespace-nowrap" [attr.data-label]="'attachments.size' | translate">
+                @if (item.size !== null) {
+                  {{ formatSize(item.size) }}
+                } @else {
+                  <span class="badge badge-warning badge-sm h-auto whitespace-normal">
+                    {{ 'attachments.unavailable' | translate }}
+                  </span>
+                }
+              </td>
+              <td class="whitespace-nowrap" [attr.data-label]="'attachments.date' | translate">
+                {{ item.insert_datetime | date: 'dd/MM/yyyy HH:mm' }}
+              </td>
+              <td class="truncate" [attr.data-label]="'attachments.user' | translate">
+                {{ item.uploaded_by }}
+              </td>
+              <td class="cards-actions whitespace-nowrap text-right">
+                @if (item.available) {
+                  <a
+                    class="btn btn-ghost btn-xs btn-square text-primary"
+                    download
+                    [href]="url(item)"
+                    [attr.aria-label]="'attachments.download' | translate"
+                    [attr.title]="'attachments.download' | translate"
+                  >
+                    <app-icon name="download" />
+                  </a>
+                }
+                @if (context.company()?.can_delete) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error"
+                    [attr.aria-label]="'attachments.delete' | translate"
+                    [attr.title]="'attachments.delete' | translate"
+                    (click)="deleting.set(item)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (deleting(); as item) {
+  <app-delete-dialog
+    [heading]="'attachments.delete_title' | translate"
+    [action]="'attachments.delete' | translate"
+    [busy]="deleteBusy()"
+    [error]="deleteError() ? ('attachments.delete_error' | translate) : null"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  >
+    <p class="break-all">{{ 'attachments.delete_confirm' | translate: { name: item.name } }}</p>
+  </app-delete-dialog>
+}
