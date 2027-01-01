@@ -469,7 +469,7 @@
     "menu_hint": "Leave empty to use the standard name. It also applies to the old CRM.",
     "report": "Daily report",
     "report_recipients": "Recipients, one address per line",
-    "report_hint": "The report goes to these addresses once its job is enabled on the server. Until then the old CRM sends it to its own recipients, which cannot be changed here.",
+    "report_hint": "The report is sent to these addresses every day at 19:00, if sending is enabled on the server. Otherwise nobody sends it.",
     "from_name": "Sender name",
     "from_email": "Sender email",
     "email_legacy": "Manage 2.0 does not send emails yet: for now the old CRM uses these settings to send proposals and invoices. Changes apply there immediately.",
